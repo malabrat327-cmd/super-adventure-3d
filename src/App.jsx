@@ -1,172 +1,182 @@
 import React, { useState } from "react";
 import {
-  Play,
   Coins,
-  Trophy,
+  Play,
   ShoppingBag,
+  Gift,
   Settings,
-  Compass,
-  Star,
-  Lock,
-  Volume2
+  ArrowLeft,
+  Sparkles
 } from "lucide-react";
+
+import GameScene from "./GameScene.jsx";
+import "./style.css";
 
 export default function App() {
   const [screen, setScreen] = useState("menu");
-  const [coins] = useState(250);
-  const [level] = useState(1);
+  const [coins, setCoins] = useState(250);
+  const [level, setLevel] = useState(1);
 
   return (
-    <main className="game">
-
-      <div className="background-glow" />
-
+    <main className="app">
       <header className="top-bar">
         <div className="game-logo">
-          <span className="logo-icon">★</span>
-          <div>
-            <h2>SUPER</h2>
-            <span>ADVENTURE</span>
-          </div>
+          <Sparkles size={22} />
+          <span>SUPER ADVENTURE</span>
         </div>
 
-        <div className="player-stats">
-          <div className="stat">
-            <Coins size={18} />
-            <span>{coins}</span>
-          </div>
-
-          <div className="stat">
-            <Star size={18} />
-            <span>LVL {level}</span>
-          </div>
+        <div className="coin-counter">
+          <Coins size={19} />
+          <span>{coins.toLocaleString()}</span>
         </div>
       </header>
 
       {screen === "menu" && (
-        <section className="main-screen">
-
-          <div className="hero-content">
-            <div className="season-label">
-              <span className="online-dot" />
-              NEW ADVENTURE
+        <section className="main-menu">
+          <div className="menu-content">
+            <div className="hero-orb">
+              <div className="orb-core">
+                <Sparkles size={52} />
+              </div>
             </div>
 
+            <p className="game-subtitle">
+              THE WORLD OF LEGENDS
+            </p>
+
             <h1>
-              THE WORLD
-              <br />
-              <span>IS YOURS</span>
+              SUPER
+              <span>ADVENTURE</span>
             </h1>
 
-            <p>
-              Исследуй удивительные миры,
-              собирай сокровища и стань
-              настоящей легендой приключений.
+            <p className="menu-description">
+              Открой удивительный мир приключений,
+              сокровищ и древних тайн.
             </p>
 
             <button
-              className="play-button"
+              className="primary-button"
               onClick={() => setScreen("world")}
             >
-              <Play size={22} fill="currentColor" />
+              <Play size={21} fill="currentColor" />
               НАЧАТЬ ПРИКЛЮЧЕНИЕ
             </button>
 
-            <div className="hero-features">
-              <div>
-                <Compass size={19} />
-                <span>ИССЛЕДОВАНИЕ</span>
-              </div>
-
-              <div>
-                <Trophy size={19} />
-                <span>НАГРАДЫ</span>
-              </div>
-
-              <div>
-                <Star size={19} />
-                <span>СЕКРЕТЫ</span>
-              </div>
+            <div className="menu-level">
+              <span>ТВОЙ УРОВЕНЬ</span>
+              <strong>{level}</strong>
             </div>
           </div>
-
-          <div className="world-preview">
-            <div className="preview-orbit orbit-one" />
-            <div className="preview-orbit orbit-two" />
-
-            <div className="preview-core">
-              <span>ADVENTURE</span>
-              <strong>01</strong>
-              <small>WORLD</small>
-            </div>
-
-            <div className="floating-star star-one">✦</div>
-            <div className="floating-star star-two">✧</div>
-            <div className="floating-star star-three">✦</div>
-
-            <div className="world-caption">
-              <span>01 / 05</span>
-              <strong>THE GREEN KINGDOM</strong>
-            </div>
-          </div>
-
         </section>
       )}
 
       {screen === "world" && (
         <section className="world-screen">
-          <div className="world-message">
-            <div className="season-label">WORLD 01</div>
-
-            <h1>GREEN KINGDOM</h1>
-
-            <p>
-              Твоё первое приключение начинается здесь.
-              Скоро ты сможешь исследовать этот мир,
-              собирать монеты и сражаться с врагами.
-            </p>
-
-            <div className="coming-soon">
-              ИГРОВОЙ МИР ГОТОВИТСЯ
-            </div>
-
+          <div className="world-heading">
             <button
               className="back-button"
               onClick={() => setScreen("menu")}
             >
-              НАЗАД В МЕНЮ
+              <ArrowLeft size={20} />
             </button>
+
+            <div>
+              <span>ПЕРВЫЙ МИР</span>
+              <h2>GREEN KINGDOM</h2>
+            </div>
           </div>
+
+          <div className="game-scene">
+            <GameScene />
+          </div>
+
+          <div className="world-info">
+            <div>
+              <span>МИР</span>
+              <strong>01 / 05</strong>
+            </div>
+
+            <div>
+              <span>УРОВЕНЬ</span>
+              <strong>{level}</strong>
+            </div>
+
+            <div>
+              <span>СОБРАНО</span>
+              <strong>0 / 100</strong>
+            </div>
+          </div>
+
+          <button
+            className="primary-button world-button"
+            onClick={() => {
+              setCoins((value) => value + 10);
+              setLevel((value) => value + 1);
+            }}
+          >
+            <Sparkles size={19} />
+            ПОЛУЧИТЬ БОНУС
+          </button>
         </section>
       )}
 
-      <nav className="bottom-nav">
-        <button onClick={() => setScreen("menu")}>
-          <Play size={21} />
+      {screen === "shop" && (
+        <section className="placeholder-screen">
+          <ShoppingBag size={48} />
+          <h2>МАГАЗИН</h2>
+          <p>Скоро здесь появятся предметы и улучшения.</p>
+        </section>
+      )}
+
+      {screen === "rewards" && (
+        <section className="placeholder-screen">
+          <Gift size={48} />
+          <h2>НАГРАДЫ</h2>
+          <p>Скоро здесь появятся ежедневные награды.</p>
+        </section>
+      )}
+
+      {screen === "settings" && (
+        <section className="placeholder-screen">
+          <Settings size={48} />
+          <h2>НАСТРОЙКИ</h2>
+          <p>Настройки игры появятся здесь.</p>
+        </section>
+      )}
+
+      <nav className="bottom-navigation">
+        <button
+          className={screen === "menu" || screen === "world" ? "active" : ""}
+          onClick={() => setScreen("menu")}
+        >
+          <Play size={20} />
           <span>ИГРА</span>
         </button>
 
-        <button onClick={() => alert("Магазин скоро появится")}>
-          <ShoppingBag size={21} />
+        <button
+          className={screen === "shop" ? "active" : ""}
+          onClick={() => setScreen("shop")}
+        >
+          <ShoppingBag size={20} />
           <span>МАГАЗИН</span>
         </button>
 
-        <button onClick={() => alert("Награды скоро появятся")}>
-          <Trophy size={21} />
+        <button
+          className={screen === "rewards" ? "active" : ""}
+          onClick={() => setScreen("rewards")}
+        >
+          <Gift size={20} />
           <span>НАГРАДЫ</span>
         </button>
 
-        <button onClick={() => alert("Настройки скоро появятся")}>
-          <Settings size={21} />
+        <button
+          className={screen === "settings" ? "active" : ""}
+          onClick={() => setScreen("settings")}
+        >
+          <Settings size={20} />
           <span>НАСТРОЙКИ</span>
         </button>
       </nav>
-
-      <div className="sound-indicator">
-        <Volume2 size={16} />
-        <span>ADVENTURE MODE</span>
-      </div>
-
     </main>
   );
 }
