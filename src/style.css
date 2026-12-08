@@ -632,3 +632,138 @@ button {
     margin-top: 15px;
   }
     }
+/* ===== 3D GAME WORLD ===== */
+
+.world-screen {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 130px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.world-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 2;
+}
+
+.world-heading h2 {
+  margin: 4px 0 0;
+  font-family: "Orbitron", sans-serif;
+  font-size: 19px;
+  letter-spacing: 2px;
+  color: #ffffff;
+}
+
+.world-heading span {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #7dffb0;
+}
+
+.back-button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(125, 255, 176, 0.35);
+  border-radius: 13px;
+  background: rgba(10, 30, 35, 0.8);
+  color: white;
+  display: grid;
+  place-items: center;
+}
+
+.game-scene {
+  position: relative;
+  width: 100%;
+  height: 54vh;
+  min-height: 330px;
+  max-height: 580px;
+  overflow: hidden;
+  border: 1px solid rgba(125, 255, 176, 0.3);
+  border-radius: 22px;
+  background: #142c32;
+  box-shadow: 0 0 35px rgba(30, 255, 150, 0.12);
+}
+
+.game-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.world-info {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 1px solid rgba(125, 255, 176, 0.15);
+  border-radius: 16px;
+  background: rgba(10, 25, 35, 0.8);
+}
+
+.world-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+
+.world-info span {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #8fa9a7;
+}
+
+.world-info strong {
+  font-size: 15px;
+  color: #7dffb0;
+}
+
+.world-button {
+  width: 100%;
+  margin-top: auto;
+}
+
+.placeholder-screen {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  text-align: center;
+  padding: 25px;
+  color: #7dffb0;
+}
+
+.placeholder-screen h2 {
+  font-family: "Orbitron", sans-serif;
+  color: white;
+}
+
+.placeholder-screen p {
+  color: #9aacab;
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .world-screen {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .game-scene {
+    height: 52vh;
+    min-height: 300px;
+  }
+
+  .world-heading h2 {
+    font-size: 16px;
+  }
+}
