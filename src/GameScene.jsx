@@ -17,12 +17,93 @@ import * as THREE from "three";
 
 import Player from "./Player.jsx";
 
-const WORLD_LENGTH = 260;
-const GROUND_TOP = 0;
-const PLAYER_START = [0, GROUND_TOP, 0];
+import {
+  GameForest,
+  GameMeadow
+} from "./game/Environment3D.jsx";
+
+import {
+  Coin3D,
+  Mushroom3D,
+  Star3D
+} from "./game/Items3D.jsx";
+
+import {
+  BrickBlock,
+  QuestionBlock,
+  SolidBlock
+} from "./game/Blocks3D.jsx";
+
+import {
+  WalkerEnemy
+} from "./game/Enemies3D.jsx";
 
 // ========================================
-// НЕБО И ФОН
+// НАСТРОЙКИ МИРА
+// ========================================
+
+const WORLD_LENGTH = 260;
+
+const BRICK_POSITIONS = [
+  [12, 2.2, 0],
+  [13, 2.2, 0],
+  [14, 2.2, 0],
+
+  [19, 2.2, 0],
+  [20, 2.2, 0],
+  [21, 2.2, 0],
+
+  [32, 2.2, 0],
+  [33, 2.2, 0],
+
+  [48, 2.2, 0],
+  [49, 2.2, 0],
+  [50, 2.2, 0],
+
+  [60, 2.2, 0],
+  [61, 2.2, 0],
+
+  [78, 2.2, 0],
+  [79, 2.2, 0]
+];
+
+const QUESTION_POSITIONS = [
+  [17, 2.2, 0],
+  [30, 2.2, 0],
+  [46, 2.2, 0],
+  [58, 2.2, 0],
+  [76, 2.2, 0]
+];
+
+const COIN_POSITIONS = [
+  [5, 1.7, 0],
+  [7, 1.7, 0],
+  [9, 1.7, 0],
+
+  [12, 4.1, 0],
+  [13, 4.1, 0],
+  [14, 4.1, 0],
+
+  [19, 4.1, 0],
+  [20, 4.1, 0],
+  [21, 4.1, 0],
+
+  [32, 4.1, 0],
+  [33, 4.1, 0],
+
+  [48, 4.1, 0],
+  [49, 4.1, 0],
+  [50, 4.1, 0],
+
+  [60, 4.1, 0],
+  [61, 4.1, 0],
+
+  [78, 4.1, 0],
+  [79, 4.1, 0]
+];
+
+// ========================================
+// ФОН
 // ========================================
 
 function Background() {
@@ -35,36 +116,34 @@ function Background() {
         azimuth={0.25}
       />
 
-      <fog attach="fog" args={["#a5dcff", 65, 150]} />
+      <fog attach="fog" args={["#a5dcff", 65, 170]} />
 
-      {/* ДАЛЬНИЕ ГОРЫ */}
-      <mesh position={[65, 7, -35]}>
-        <coneGeometry args={[24, 20, 5]} />
+      <mesh position={[55, 8, -38]}>
+        <coneGeometry args={[25, 22, 5]} />
         <meshStandardMaterial color="#91b8ce" />
       </mesh>
 
-      <mesh position={[105, 8, -38]}>
-        <coneGeometry args={[30, 24, 5]} />
+      <mesh position={[105, 10, -42]}>
+        <coneGeometry args={[32, 27, 5]} />
         <meshStandardMaterial color="#83abc4" />
       </mesh>
 
-      <mesh position={[155, 7, -35]}>
-        <coneGeometry args={[26, 20, 5]} />
+      <mesh position={[165, 8, -40]}>
+        <coneGeometry args={[28, 23, 5]} />
         <meshStandardMaterial color="#9cc4d8" />
       </mesh>
 
-      {/* ОБЛАКА */}
-      {Array.from({ length: 16 }).map((_, i) => (
+      {Array.from({ length: 18 }).map((_, i) => (
         <group
           key={i}
           position={[
-            i * 17 - 5,
-            9 + (i % 3) * 2,
-            -15
+            i * 16,
+            10 + (i % 3) * 2,
+            -18
           ]}
         >
           <mesh>
-            <sphereGeometry args={[1.4, 16, 16]} />
+            <sphereGeometry args={[1.5, 16, 16]} />
             <meshStandardMaterial color="white" />
           </mesh>
 
@@ -73,7 +152,7 @@ function Background() {
             <meshStandardMaterial color="white" />
           </mesh>
 
-          <mesh position={[-1.1, -0.2, 0]}>
+          <mesh position={[-1.2, -0.2, 0]}>
             <sphereGeometry args={[1.1, 16, 16]} />
             <meshStandardMaterial color="white" />
           </mesh>
@@ -95,7 +174,7 @@ function Ground() {
         receiveShadow
       >
         <boxGeometry args={[WORLD_LENGTH, 1, 9]} />
-        <meshStandardMaterial color="#8b4d25" />
+        <meshStandardMaterial color="#80502b" />
       </mesh>
 
       <mesh
@@ -106,139 +185,19 @@ function Ground() {
         <meshStandardMaterial color="#38a83c" />
       </mesh>
 
-      {/* ТРАВИНКИ */}
-      {Array.from({ length: 150 }).map((_, i) => (
+      {Array.from({ length: 260 }).map((_, i) => (
         <mesh
           key={i}
           position={[
-            i * 1.75,
+            i,
             0.04,
             (i % 5 - 2) * 0.65
           ]}
         >
-          <coneGeometry args={[0.12, 0.3, 4]} />
+          <coneGeometry args={[0.1, 0.22, 4]} />
           <meshStandardMaterial color="#248d32" />
         </mesh>
       ))}
-    </group>
-  );
-}
-
-// ========================================
-// ДЕРЕВЬЯ
-// ========================================
-
-function Tree({ x, z = -3, scale = 1 }) {
-  return (
-    <group position={[x, 0, z]} scale={scale}>
-      <mesh position={[0, 1, 0]} castShadow>
-        <cylinderGeometry args={[0.2, 0.28, 2, 8]} />
-        <meshStandardMaterial color="#75421f" />
-      </mesh>
-
-      <mesh position={[0, 2.3, 0]} castShadow>
-        <sphereGeometry args={[1.15, 16, 16]} />
-        <meshStandardMaterial color="#208b37" />
-      </mesh>
-
-      <mesh position={[-0.65, 2.05, 0.1]} castShadow>
-        <sphereGeometry args={[0.7, 16, 16]} />
-        <meshStandardMaterial color="#32a94a" />
-      </mesh>
-
-      <mesh position={[0.65, 2.1, 0.1]} castShadow>
-        <sphereGeometry args={[0.75, 16, 16]} />
-        <meshStandardMaterial color="#177a31" />
-      </mesh>
-    </group>
-  );
-}
-
-function Forest() {
-  const trees = Array.from({ length: 30 }, (_, i) => ({
-    x: i * 9 + 4,
-    scale: 0.8 + (i % 3) * 0.2,
-    z: i % 2 === 0 ? -4 : 4
-  }));
-
-  return (
-    <>
-      {trees.map((tree, i) => (
-        <Tree key={i} {...tree} />
-      ))}
-    </>
-  );
-}
-
-// ========================================
-// ОБЫЧНЫЙ БЛОК
-// ========================================
-
-function Brick({ position }) {
-  return (
-    <group position={position}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#b95c2b" />
-      </mesh>
-
-      <mesh position={[0, 0, 0.51]}>
-        <boxGeometry args={[0.92, 0.07, 0.025]} />
-        <meshStandardMaterial color="#e99a56" />
-      </mesh>
-
-      <mesh position={[0, 0.5, 0.51]}>
-        <boxGeometry args={[1, 0.06, 0.025]} />
-        <meshStandardMaterial color="#7d371d" />
-      </mesh>
-    </group>
-  );
-}
-
-// ========================================
-// ВОПРОСИТЕЛЬНЫЙ БЛОК
-// ========================================
-
-function QuestionBlock({ position }) {
-  const ref = useRef();
-
-  useFrame((state) => {
-    if (ref.current) {
-      ref.current.position.y =
-        position[1] + Math.sin(state.clock.elapsedTime * 2) * 0.035;
-    }
-  });
-
-  return (
-    <group ref={ref} position={position}>
-      <mesh castShadow>
-        <boxGeometry args={[1.1, 1.1, 1.1]} />
-        <meshStandardMaterial
-          color="#ffbd25"
-          metalness={0.1}
-          roughness={0.5}
-        />
-      </mesh>
-
-      <mesh position={[0, 0, 0.57]}>
-        <boxGeometry args={[0.7, 0.7, 0.04]} />
-        <meshStandardMaterial color="#e88b13" />
-      </mesh>
-
-      <mesh position={[0, 0.02, 0.61]}>
-        <boxGeometry args={[0.14, 0.45, 0.035]} />
-        <meshStandardMaterial color="#fff5b8" />
-      </mesh>
-
-      <mesh position={[0, -0.25, 0.62]}>
-        <sphereGeometry args={[0.09, 12, 12]} />
-        <meshStandardMaterial color="#fff5b8" />
-      </mesh>
-
-      <mesh position={[0, -0.42, 0.62]}>
-        <sphereGeometry args={[0.055, 12, 12]} />
-        <meshStandardMaterial color="#fff5b8" />
-      </mesh>
     </group>
   );
 }
@@ -250,30 +209,27 @@ function QuestionBlock({ position }) {
 function Pipe({ x, height = 2.3 }) {
   return (
     <group position={[x, 0, 0]}>
-      {/* ОСНОВА ТРУБЫ */}
       <mesh
         position={[0, height / 2, 0]}
         castShadow
       >
-        <cylinderGeometry args={[0.75, 0.75, height, 20]} />
+        <cylinderGeometry args={[0.75, 0.75, height, 24]} />
         <meshStandardMaterial
           color="#138b31"
-          roughness={0.45}
+          roughness={0.4}
         />
       </mesh>
 
-      {/* ВЕРХ ТРУБЫ */}
       <mesh
         position={[0, height, 0]}
         castShadow
       >
-        <cylinderGeometry args={[0.95, 0.95, 0.38, 20]} />
+        <cylinderGeometry args={[0.95, 0.95, 0.38, 24]} />
         <meshStandardMaterial color="#27bd43" />
       </mesh>
 
-      {/* ТЁМНОЕ ОТВЕРСТИЕ */}
-      <mesh position={[0, height + 0.205, 0]}>
-        <cylinderGeometry args={[0.68, 0.68, 0.025, 20]} />
+      <mesh position={[0, height + 0.2, 0]}>
+        <cylinderGeometry args={[0.68, 0.68, 0.025, 24]} />
         <meshStandardMaterial color="#064d1a" />
       </mesh>
     </group>
@@ -281,113 +237,46 @@ function Pipe({ x, height = 2.3 }) {
 }
 
 // ========================================
-// МОНЕТА
+// СОБИРАЕМАЯ МОНЕТА
 // ========================================
 
-function Coin({ position, onCollect }) {
-  const ref = useRef();
+function CoinPickup({ position, onCollect }) {
+  const group = useRef();
   const [visible, setVisible] = useState(true);
   const collected = useRef(false);
 
-  useFrame((state) => {
-    if (!ref.current || collected.current) return;
+  useFrame(() => {
+    if (!group.current || collected.current) return;
 
-    ref.current.rotation.y += 0.045;
-
-    ref.current.position.y =
-      position[1] + Math.sin(state.clock.elapsedTime * 3) * 0.12;
-
-    const player = state.scene.getObjectByName("adventure-player");
+    const player = group.current.parent?.getObjectByName(
+      "adventure-player"
+    );
 
     if (!player) return;
 
     const distance = player.position.distanceTo(
-      ref.current.position
+      group.current.position
     );
 
-    if (distance < 1.35) {
+    if (distance < 1.25) {
       collected.current = true;
       setVisible(false);
 
-      if (onCollect) {
-        onCollect(1);
-      }
+      onCollect?.(1);
     }
   });
 
   if (!visible) return null;
 
   return (
-    <group ref={ref} position={position}>
-      <mesh castShadow>
-        <cylinderGeometry args={[0.38, 0.38, 0.12, 24]} />
-        <meshStandardMaterial
-          color="#ffd21c"
-          metalness={0.75}
-          roughness={0.2}
-          emissive="#9a6500"
-          emissiveIntensity={0.2}
-        />
-      </mesh>
-
-      <mesh position={[0, 0, 0.075]}>
-        <torusGeometry args={[0.22, 0.035, 8, 20]} />
-        <meshStandardMaterial color="#fff3a0" />
-      </mesh>
+    <group ref={group} position={position}>
+      <Coin3D position={[0, 0, 0]} />
     </group>
   );
 }
 
 // ========================================
-// ВРАГ
-// ========================================
-
-function Enemy({ position }) {
-  const ref = useRef();
-  const startX = position[0];
-
-  useFrame((state) => {
-    if (!ref.current) return;
-
-    ref.current.position.x =
-      startX + Math.sin(state.clock.elapsedTime * 1.5) * 2;
-
-    ref.current.rotation.z =
-      Math.sin(state.clock.elapsedTime * 1.5) * 0.08;
-  });
-
-  return (
-    <group ref={ref} position={position}>
-      <mesh castShadow>
-        <sphereGeometry args={[0.48, 20, 16]} />
-        <meshStandardMaterial color="#a65b31" />
-      </mesh>
-
-      <mesh position={[-0.17, 0.12, 0.39]}>
-        <sphereGeometry args={[0.09, 12, 12]} />
-        <meshStandardMaterial color="white" />
-      </mesh>
-
-      <mesh position={[0.17, 0.12, 0.39]}>
-        <sphereGeometry args={[0.09, 12, 12]} />
-        <meshStandardMaterial color="white" />
-      </mesh>
-
-      <mesh position={[-0.17, 0.12, 0.47]}>
-        <sphereGeometry args={[0.04, 12, 12]} />
-        <meshStandardMaterial color="#111111" />
-      </mesh>
-
-      <mesh position={[0.17, 0.12, 0.47]}>
-        <sphereGeometry args={[0.04, 12, 12]} />
-        <meshStandardMaterial color="#111111" />
-      </mesh>
-    </group>
-  );
-}
-
-// ========================================
-// СУНДУК
+// СОКРОВИЩЕ
 // ========================================
 
 function TreasureChest({ position }) {
@@ -405,7 +294,10 @@ function TreasureChest({ position }) {
 
       <mesh position={[0, 0.42, 0.42]}>
         <boxGeometry args={[0.18, 0.3, 0.08]} />
-        <meshStandardMaterial color="#ffd12e" metalness={0.7} />
+        <meshStandardMaterial
+          color="#ffd12e"
+          metalness={0.7}
+        />
       </mesh>
     </group>
   );
@@ -416,6 +308,15 @@ function TreasureChest({ position }) {
 // ========================================
 
 function FinishFlag() {
+  const flag = useRef();
+
+  useFrame((state) => {
+    if (flag.current) {
+      flag.current.rotation.y =
+        Math.sin(state.clock.elapsedTime) * 0.04;
+    }
+  });
+
   return (
     <group position={[225, 0, 0]}>
       <mesh position={[0, 4, 0]}>
@@ -423,12 +324,14 @@ function FinishFlag() {
         <meshStandardMaterial color="#eeeeee" />
       </mesh>
 
-      <mesh position={[0.9, 7, 0]}>
-        <boxGeometry args={[1.8, 1, 0.12]} />
-        <meshStandardMaterial color="#ffdc22" />
-      </mesh>
+      <group ref={flag}>
+        <mesh position={[0.9, 7, 0]}>
+          <boxGeometry args={[1.8, 1, 0.12]} />
+          <meshStandardMaterial color="#ffdc22" />
+        </mesh>
+      </group>
 
-      <mesh position={[0.2, 0.25, 0]}>
+      <mesh position={[0, 0.25, 0]}>
         <cylinderGeometry args={[0.5, 0.7, 0.5, 16]} />
         <meshStandardMaterial color="#d6d6d6" />
       </mesh>
@@ -437,7 +340,7 @@ function FinishFlag() {
 }
 
 // ========================================
-// КАМЕРА, СЛЕДЯЩАЯ ЗА ИГРОКОМ
+// КАМЕРА
 // ========================================
 
 function SideCamera() {
@@ -466,95 +369,35 @@ function SideCamera() {
 
     camera.position.z = 24;
 
-    camera.lookAt(
-      targetX,
-      2.4,
-      0
-    );
+    camera.lookAt(targetX, 2.4, 0);
   });
 
   return null;
 }
 
 // ========================================
-// МИР ИГРЫ
+// ИГРОВОЙ МИР
 // ========================================
 
 function World({ move, onCoinCollect }) {
-  const coins = [
-    [5, 1.7, 0],
-    [7, 1.7, 0],
-    [9, 1.7, 0],
-
-    [12, 4.1, 0],
-    [13, 4.1, 0],
-    [14, 4.1, 0],
-
-    [19, 4.1, 0],
-    [20, 4.1, 0],
-    [21, 4.1, 0],
-
-    [32, 4.1, 0],
-    [33, 4.1, 0],
-
-    [48, 4.1, 0],
-    [49, 4.1, 0],
-    [50, 4.1, 0],
-
-    [60, 4.1, 0],
-    [61, 4.1, 0],
-
-    [78, 4.1, 0],
-    [79, 4.1, 0]
-  ];
-
-  const brickPositions = [
-    [12, 2.2, 0],
-    [13, 2.2, 0],
-    [14, 2.2, 0],
-
-    [19, 2.2, 0],
-    [20, 2.2, 0],
-    [21, 2.2, 0],
-
-    [32, 2.2, 0],
-    [33, 2.2, 0],
-
-    [48, 2.2, 0],
-    [49, 2.2, 0],
-    [50, 2.2, 0],
-
-    [60, 2.2, 0],
-    [61, 2.2, 0],
-
-    [78, 2.2, 0],
-    [79, 2.2, 0]
-  ];
-
-  const questionPositions = [
-    [17, 2.2, 0],
-    [30, 2.2, 0],
-    [46, 2.2, 0],
-    [58, 2.2, 0],
-    [76, 2.2, 0]
-  ];
-
   return (
     <>
       <Background />
 
-      <ambientLight intensity={1.5} />
+      <ambientLight intensity={1.4} />
 
       <directionalLight
         position={[10, 20, 10]}
         intensity={2.2}
         castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
       />
 
       <Environment preset="sunset" />
 
       <Sparkles
-        count={70}
+        count={90}
         scale={[WORLD_LENGTH, 8, 12]}
         size={2}
         speed={0.3}
@@ -562,31 +405,41 @@ function World({ move, onCoinCollect }) {
         color="#fff4c2"
       />
 
+      {/* ЗЕМЛЯ И ПРИРОДА */}
       <Ground />
 
-      <Forest />
+      <GameForest length={WORLD_LENGTH} />
+      <GameMeadow length={WORLD_LENGTH} />
 
-      {/* ПЕРСОНАЖ */}
+      {/* ГЛАВНЫЙ ГЕРОЙ */}
       <Player
-        position={PLAYER_START}
+        position={[0, 0, 0]}
         move={move}
       />
 
       {/* КИРПИЧИ */}
-      {brickPositions.map((position, i) => (
-        <Brick
+      {BRICK_POSITIONS.map((position, i) => (
+        <BrickBlock
           key={`brick-${i}`}
           position={position}
         />
       ))}
 
       {/* ВОПРОСИТЕЛЬНЫЕ БЛОКИ */}
-      {questionPositions.map((position, i) => (
+      {QUESTION_POSITIONS.map((position, i) => (
         <QuestionBlock
           key={`question-${i}`}
           position={position}
         />
       ))}
+
+      {/* ДОПОЛНИТЕЛЬНЫЕ КАМЕННЫЕ ПЛАТФОРМЫ */}
+      <SolidBlock position={[105, 2.2, 0]} />
+      <SolidBlock position={[106, 2.2, 0]} />
+      <SolidBlock position={[107, 2.2, 0]} />
+
+      <SolidBlock position={[155, 2.2, 0]} />
+      <SolidBlock position={[156, 2.2, 0]} />
 
       {/* ТРУБЫ */}
       <Pipe x={25} height={2.3} />
@@ -598,26 +451,34 @@ function World({ move, onCoinCollect }) {
       <Pipe x={180} height={2.5} />
 
       {/* МОНЕТЫ */}
-      {coins.map((position, i) => (
-        <Coin
+      {COIN_POSITIONS.map((position, i) => (
+        <CoinPickup
           key={`coin-${i}`}
           position={position}
           onCollect={onCoinCollect}
         />
       ))}
 
-      {/* ВРАГИ */}
-      <Enemy position={[15, 0.5, 0]} />
-      <Enemy position={[38, 0.5, 0]} />
-      <Enemy position={[65, 0.5, 0]} />
-      <Enemy position={[100, 0.5, 0]} />
-      <Enemy position={[135, 0.5, 0]} />
+      {/* УСИЛЕНИЯ */}
+      <Mushroom3D position={[27, 0.1, 0]} />
+      <Mushroom3D position={[95, 0.1, 0]} />
+
+      <Star3D position={[120, 2, 0]} />
+      <Star3D position={[175, 2, 0]} />
+
+      {/* ПРОТИВНИКИ */}
+      <WalkerEnemy position={[15, 0.5, 0]} />
+      <WalkerEnemy position={[38, 0.5, 0]} />
+      <WalkerEnemy position={[65, 0.5, 0]} />
+      <WalkerEnemy position={[100, 0.5, 0]} />
+      <WalkerEnemy position={[135, 0.5, 0]} />
 
       {/* СОКРОВИЩА */}
       <TreasureChest position={[55, 0, 0]} />
       <TreasureChest position={[125, 0, 0]} />
       <TreasureChest position={[170, 0, 0]} />
 
+      {/* ФИНИШ */}
       <FinishFlag />
 
       <ContactShadows
@@ -647,7 +508,7 @@ export default function GameScene({
         position: [0, 5.5, 24],
         fov: 40,
         near: 0.1,
-        far: 300
+        far: 350
       }}
       gl={{
         antialias: true,
