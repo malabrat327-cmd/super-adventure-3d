@@ -2,6 +2,9 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
+const WORLD_RADIUS = 65;
+const PLAYER_SPEED = 6.5;
+
 export default function Player({
   position = [0, 0.25, 2.5],
   move = { x: 0, z: 0, jump: false }
@@ -36,14 +39,14 @@ export default function Player({
     const moving = inputLength > 0.08;
 
     const targetX = moving
-      ? (inputX / Math.max(1, inputLength)) * 5
+      ? (inputX / Math.max(1, inputLength)) * PLAYER_SPEED
       : 0;
 
     const targetZ = moving
-      ? (inputZ / Math.max(1, inputLength)) * 5
+      ? (inputZ / Math.max(1, inputLength)) * PLAYER_SPEED
       : 0;
 
-    // ПЛАВНОЕ ДВИЖЕНИЕ
+    // ПЛАВНОЕ УСКОРЕНИЕ
     velocity.current.x = THREE.MathUtils.damp(
       velocity.current.x,
       targetX,
@@ -61,20 +64,26 @@ export default function Player({
     group.current.position.x += velocity.current.x * dt;
     group.current.position.z += velocity.current.z * dt;
 
-    // ГРАНИЦЫ БОЛЬШОГО МИРА
+    // БОЛЬШИЕ ГРАНИЦЫ МИРА
     const distance = Math.sqrt(
       group.current.position.x ** 2 +
       group.current.position.z ** 2
     );
 
-    if (distance > 22) {
+    if (distance > WORLD_RADIUS) {
       const angle = Math.atan2(
         group.current.position.z,
         group.current.position.x
       );
 
-      group.current.position.x = Math.cos(angle) * 22;
-      group.current.position.z = Math.sin(angle) * 22;
+      group.current.position.x =
+        Math.cos(angle) * WORLD_RADIUS;
+
+      group.current.position.z =
+        Math.sin(angle) * WORLD_RADIUS;
+
+      velocity.current.x = 0;
+      velocity.current.z = 0;
     }
 
     // ПОВОРОТ ПЕРСОНАЖА
