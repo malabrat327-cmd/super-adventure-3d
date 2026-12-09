@@ -19,12 +19,17 @@ export default function App() {
   const [screen, setScreen] = useState("menu");
   const [coins, setCoins] = useState(250);
   const [level, setLevel] = useState(1);
+  const [collectedCoins, setCollectedCoins] = useState(0);
 
   const [move, setMove] = useState({
     x: 0,
     z: 0,
     jump: false
   });
+
+  // =================================
+  // УПРАВЛЕНИЕ ПЕРСОНАЖЕМ
+  // =================================
 
   function updateDirection(direction) {
     setMove(current => ({
@@ -53,15 +58,40 @@ export default function App() {
   }
 
   function openWorld() {
-    setMove({ x: 0, z: 0, jump: false });
+    setMove({
+      x: 0,
+      z: 0,
+      jump: false
+    });
+
     setScreen("world");
+  }
+
+  // =================================
+  // СБОР МОНЕТ
+  // =================================
+
+  function collectCoin() {
+    setCoins(value => value + 1);
+    setCollectedCoins(value => value + 1);
+  }
+
+  // =================================
+  // БОНУС
+  // =================================
+
+  function receiveBonus() {
+    setCoins(value => value + 10);
+    setLevel(value => value + 1);
   }
 
   return (
     <main className="app">
 
       {/* ВЕРХНЯЯ ПАНЕЛЬ */}
+
       <header className="top-bar">
+
         <div className="game-logo">
           <Sparkles size={25} />
           <span>SUPER ADVENTURE</span>
@@ -69,13 +99,18 @@ export default function App() {
 
         <div className="coin-counter">
           <Coins size={21} />
-          <span>{coins.toLocaleString("ru-RU")}</span>
+          <span>
+            {coins.toLocaleString("ru-RU")}
+          </span>
         </div>
+
       </header>
 
       {/* ГЛАВНОЕ МЕНЮ */}
+
       {screen === "menu" && (
         <section className="main-menu">
+
           <div className="menu-content">
 
             <div className="hero-orb">
@@ -112,10 +147,12 @@ export default function App() {
             </div>
 
           </div>
+
         </section>
       )}
 
       {/* ИГРОВОЙ МИР */}
+
       {screen === "world" && (
         <section className="world-screen">
 
@@ -136,14 +173,20 @@ export default function App() {
           </div>
 
           {/* ИГРОВАЯ СЦЕНА */}
+
           <div className="game-scene">
 
-            <GameScene move={move} />
+            <GameScene
+              move={move}
+              onCoinCollect={collectCoin}
+            />
 
             {/* ДЖОЙСТИК */}
+
             <Joystick onMove={updateDirection} />
 
             {/* КНОПКА ПРЫЖКА */}
+
             <button
               onPointerDown={jumpStart}
               onPointerUp={jumpEnd}
@@ -178,7 +221,8 @@ export default function App() {
 
           </div>
 
-          {/* ИНФОРМАЦИЯ */}
+          {/* ИНФОРМАЦИЯ О МИРЕ */}
+
           <div className="world-info">
 
             <div>
@@ -193,17 +237,16 @@ export default function App() {
 
             <div>
               <span>СОБРАНО</span>
-              <strong>0 / 100</strong>
+              <strong>{collectedCoins} / 12</strong>
             </div>
 
           </div>
 
+          {/* БОНУС */}
+
           <button
             className="primary-button world-button"
-            onClick={() => {
-              setCoins(value => value + 10);
-              setLevel(value => value + 1);
-            }}
+            onClick={receiveBonus}
           >
             <Gift size={21} />
             ПОЛУЧИТЬ БОНУС +10
@@ -213,6 +256,7 @@ export default function App() {
       )}
 
       {/* МАГАЗИН */}
+
       {screen === "shop" && (
         <section className="placeholder-screen">
           <ShoppingBag size={55} />
@@ -222,6 +266,7 @@ export default function App() {
       )}
 
       {/* НАГРАДЫ */}
+
       {screen === "rewards" && (
         <section className="placeholder-screen">
           <Gift size={55} />
@@ -231,6 +276,7 @@ export default function App() {
       )}
 
       {/* НАСТРОЙКИ */}
+
       {screen === "settings" && (
         <section className="placeholder-screen">
           <Settings size={55} />
@@ -240,6 +286,7 @@ export default function App() {
       )}
 
       {/* НИЖНЯЯ НАВИГАЦИЯ */}
+
       <nav className="bottom-navigation">
 
         <button
