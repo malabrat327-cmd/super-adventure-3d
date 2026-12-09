@@ -2,8 +2,9 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-const WORLD_RADIUS = 65;
-const PLAYER_SPEED = 6.5;
+const PLAYER_SPEED = 7;
+const JUMP_POWER = 9;
+const GRAVITY = 24;
 
 export default function Player({
   position = [0, 0.25, 2.5],
@@ -18,8 +19,9 @@ export default function Player({
   const leftLeg = useRef();
   const rightLeg = useRef();
 
-  const velocity = useRef(new THREE.Vector3());
+  const velocityX = useRef(0);
   const verticalSpeed = useRef(0);
+
   const grounded = useRef(true);
   const previousJump = useRef(false);
   const walkTime = useRef(0);
@@ -27,73 +29,41 @@ export default function Player({
   useFrame((state, delta) => {
     if (!group.current) return;
 
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.04);
 
-    const inputX = move?.x || 0;
-    const inputZ = move?.z || 0;
-
-    const inputLength = Math.sqrt(
-      inputX * inputX + inputZ * inputZ
+    // ДВИЖЕНИЕ ТОЛЬКО ПО ГОРИЗОНТАЛИ
+    const inputX = THREE.MathUtils.clamp(
+      move?.x || 0,
+      -1,
+      1
     );
 
-    const moving = inputLength > 0.08;
+    const moving = Math.abs(inputX) > 0.08;
 
-    const targetX = moving
-      ? (inputX / Math.max(1, inputLength)) * PLAYER_SPEED
-      : 0;
+    const targetSpeed = inputX * PLAYER_SPEED;
 
-    const targetZ = moving
-      ? (inputZ / Math.max(1, inputLength)) * PLAYER_SPEED
-      : 0;
-
-    // ПЛАВНОЕ УСКОРЕНИЕ
-    velocity.current.x = THREE.MathUtils.damp(
-      velocity.current.x,
-      targetX,
-      moving ? 9 : 12,
+    velocityX.current = THREE.MathUtils.damp(
+      velocityX.current,
+      targetSpeed,
+      moving ? 10 : 13,
       dt
     );
 
-    velocity.current.z = THREE.MathUtils.damp(
-      velocity.current.z,
-      targetZ,
-      moving ? 9 : 12,
-      dt
-    );
+    group.current.position.x += velocityX.current * dt;
 
-    group.current.position.x += velocity.current.x * dt;
-    group.current.position.z += velocity.current.z * dt;
+    // ЗАПРЕЩАЕМ УХОДИТЬ В ГЛУБИНУ
+    group.current.position.z = position[2];
 
-    // БОЛЬШИЕ ГРАНИЦЫ МИРА
-    const distance = Math.sqrt(
-      group.current.position.x ** 2 +
-      group.current.position.z ** 2
-    );
-
-    if (distance > WORLD_RADIUS) {
-      const angle = Math.atan2(
-        group.current.position.z,
-        group.current.position.x
-      );
-
-      group.current.position.x =
-        Math.cos(angle) * WORLD_RADIUS;
-
-      group.current.position.z =
-        Math.sin(angle) * WORLD_RADIUS;
-
-      velocity.current.x = 0;
-      velocity.current.z = 0;
-    }
-
-    // ПОВОРОТ ПЕРСОНАЖА
+    // ПОВОРОТ В СТОРОНУ ДВИЖЕНИЯ
     if (moving) {
-      const angle = Math.atan2(inputX, inputZ);
+      const targetRotation = inputX > 0
+        ? Math.PI / 2
+        : -Math.PI / 2;
 
       group.current.rotation.y = THREE.MathUtils.damp(
         group.current.rotation.y,
-        angle,
-        10,
+        targetRotation,
+        12,
         dt
       );
     }
@@ -104,14 +74,15 @@ export default function Player({
       !previousJump.current &&
       grounded.current
     ) {
-      verticalSpeed.current = 7;
+      verticalSpeed.current = JUMP_POWER;
       grounded.current = false;
     }
 
     previousJump.current = !!move?.jump;
 
+    // ГРАВИТАЦИЯ
     if (!grounded.current) {
-      verticalSpeed.current -= 18 * dt;
+      verticalSpeed.current -= GRAVITY * dt;
 
       group.current.position.y +=
         verticalSpeed.current * dt;
@@ -124,12 +95,12 @@ export default function Player({
     }
 
     // АНИМАЦИЯ БЕГА
-    if (moving) {
-      walkTime.current += dt * 11;
+    if (moving && grounded.current) {
+      walkTime.current += dt * 13;
     }
 
-    const swing = moving
-      ? Math.sin(walkTime.current) * 0.65
+    const swing = moving && grounded.current
+      ? Math.sin(walkTime.current) * 0.8
       : 0;
 
     if (leftArm.current) {
@@ -148,9 +119,16 @@ export default function Player({
       rightLeg.current.rotation.x = swing;
     }
 
+    // НАКЛОН ПРИ БЕГЕ
+    if (body.current) {
+      body.current.rotation.z = moving && grounded.current
+        ? -inputX * 0.08
+        : 0;
+    }
+
     // ДЫХАНИЕ
     const breathing =
-      Math.sin(state.clock.elapsedTime * 2) * 0.025;
+      Math.sin(state.clock.elapsedTime * 3) * 0.025;
 
     if (body.current) {
       body.current.position.y = 0.95 + breathing;
