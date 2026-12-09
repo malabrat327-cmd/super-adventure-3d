@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   Coins,
@@ -15,17 +15,85 @@ import GameScene from "./GameScene.jsx";
 import Joystick from "./Joystick.jsx";
 import "./style.css";
 
+// =================================
+// СОХРАНЕНИЕ ИГРОВОГО ПРОГРЕССА
+// =================================
+
+const SAVE_KEY = "super-adventure-save-v1";
+
+function loadSave() {
+  const defaultSave = {
+    coins: 250,
+    level: 1,
+    collectedCoins: 0
+  };
+
+  try {
+    const saved = localStorage.getItem(SAVE_KEY);
+
+    if (!saved) return defaultSave;
+
+    const data = JSON.parse(saved);
+
+    return {
+      coins: Number.isFinite(data.coins)
+        ? data.coins
+        : defaultSave.coins,
+
+      level: Number.isFinite(data.level)
+        ? data.level
+        : defaultSave.level,
+
+      collectedCoins: Number.isFinite(data.collectedCoins)
+        ? data.collectedCoins
+        : defaultSave.collectedCoins
+    };
+  } catch {
+    return defaultSave;
+  }
+}
+
 export default function App() {
+
+  // =================================
+  // СОСТОЯНИЕ ИГРЫ
+  // =================================
+
+  const [savedData] = useState(loadSave);
+
   const [screen, setScreen] = useState("menu");
-  const [coins, setCoins] = useState(250);
-  const [level, setLevel] = useState(1);
-  const [collectedCoins, setCollectedCoins] = useState(0);
+
+  const [coins, setCoins] = useState(savedData.coins);
+  const [level, setLevel] = useState(savedData.level);
+
+  const [collectedCoins, setCollectedCoins] = useState(
+    savedData.collectedCoins
+  );
 
   const [move, setMove] = useState({
     x: 0,
     z: 0,
     jump: false
   });
+
+  // =================================
+  // АВТОМАТИЧЕСКОЕ СОХРАНЕНИЕ
+  // =================================
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          coins,
+          level,
+          collectedCoins
+        })
+      );
+    } catch (error) {
+      console.error("Ошибка сохранения прогресса:", error);
+    }
+  }, [coins, level, collectedCoins]);
 
   // =================================
   // УПРАВЛЕНИЕ ПЕРСОНАЖЕМ
