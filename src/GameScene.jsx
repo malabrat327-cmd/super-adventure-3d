@@ -9,13 +9,18 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 
+import Player from "./Player.jsx";
+
+// ОСТРОВ
 function Island() {
   return (
     <group position={[0, -1, 0]}>
-
-      <mesh receiveShadow>
+      <mesh receiveShadow castShadow>
         <cylinderGeometry args={[8, 6.5, 2.5, 64, 1]} />
-        <meshStandardMaterial color="#355d32" roughness={1} />
+        <meshStandardMaterial
+          color="#355d32"
+          roughness={1}
+        />
       </mesh>
 
       <mesh position={[0, 1.1, 0]} receiveShadow>
@@ -35,15 +40,14 @@ function Island() {
         <cylinderGeometry args={[5.8, 4.8, 0.8, 64]} />
         <meshStandardMaterial color="#59402e" />
       </mesh>
-
     </group>
   );
 }
 
+// ДЕРЕВЬЯ
 function Tree({ position, scale = 1 }) {
   return (
     <group position={position} scale={scale}>
-
       <mesh castShadow position={[0, 0.8, 0]}>
         <cylinderGeometry args={[0.16, 0.25, 1.6, 12]} />
         <meshStandardMaterial color="#68432b" />
@@ -66,11 +70,11 @@ function Tree({ position, scale = 1 }) {
         <sphereGeometry args={[0.55, 20, 20]} />
         <meshStandardMaterial color="#54a94f" />
       </mesh>
-
     </group>
   );
 }
 
+// КАМНИ
 function Rock({ position, scale = 1 }) {
   return (
     <mesh
@@ -88,17 +92,19 @@ function Rock({ position, scale = 1 }) {
   );
 }
 
+// МОНЕТЫ
 function Coin({ position, index }) {
   const ref = useRef();
 
   useFrame((state) => {
     if (!ref.current) return;
 
-    ref.current.rotation.y = state.clock.elapsedTime * 2;
+    ref.current.rotation.y =
+      state.clock.elapsedTime * 2;
+
     ref.current.position.y =
-      position[1] + Math.sin(
-        state.clock.elapsedTime * 2 + index
-      ) * 0.15;
+      position[1] +
+      Math.sin(state.clock.elapsedTime * 2 + index) * 0.15;
   });
 
   return (
@@ -122,18 +128,20 @@ function Coin({ position, index }) {
   );
 }
 
+// ВОДОПАД
 function Waterfall() {
   return (
     <group position={[0, -0.2, -6.4]}>
-
-      <mesh rotation={[0, 0, 0]}>
+      <mesh>
         <planeGeometry args={[2.5, 4]} />
+
         <meshPhysicalMaterial
           color="#48bce8"
           transparent
           opacity={0.72}
           roughness={0.15}
           metalness={0.1}
+          side={THREE.DoubleSide}
         />
       </mesh>
 
@@ -144,11 +152,11 @@ function Waterfall() {
         speed={0.7}
         color="#c4f6ff"
       />
-
     </group>
   );
 }
 
+// ИГРОВОЙ МИР
 function World() {
   return (
     <>
@@ -175,24 +183,33 @@ function World() {
         intensity={0.7}
       />
 
+      {/* ОСТРОВ */}
       <Island />
 
+      {/* НАШ ГЛАВНЫЙ ГЕРОЙ */}
+      <Player position={[0, 0.25, 2.5]} />
+
+      {/* ДЕРЕВЬЯ */}
       <Tree position={[-3, 0.1, -2]} scale={1.2} />
       <Tree position={[3, 0.1, -2.5]} scale={1.1} />
       <Tree position={[-4, 0.1, 1]} scale={0.8} />
       <Tree position={[4, 0.1, 1]} scale={1} />
       <Tree position={[0, 0.1, -4]} scale={1.3} />
 
+      {/* КАМНИ */}
       <Rock position={[-2, 0.4, 2]} scale={1.2} />
       <Rock position={[2.8, 0.4, 1.8]} scale={0.8} />
       <Rock position={[0, 0.4, -3]} scale={1.4} />
 
+      {/* СОКРОВИЩА */}
       <Coin position={[-1, 2.3, 1]} index={1} />
       <Coin position={[0, 2.8, 1]} index={2} />
       <Coin position={[1, 2.3, 1]} index={3} />
 
+      {/* ВОДОПАД */}
       <Waterfall />
 
+      {/* МАГИЧЕСКИЕ ЧАСТИЦЫ */}
       <Sparkles
         count={100}
         scale={[18, 8, 18]}
@@ -201,6 +218,7 @@ function World() {
         color="#fff2b5"
       />
 
+      {/* ТЕНИ */}
       <ContactShadows
         position={[0, 0.15, 0]}
         opacity={0.45}
@@ -214,25 +232,22 @@ function World() {
   );
 }
 
+// ГЛАВНАЯ 3D-СЦЕНА
 export default function GameScene() {
   return (
-    <div className="game-scene">
-
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{
-          position: [11, 9, 14],
-          fov: 42
-        }}
-        gl={{
-          antialias: true,
-          powerPreference: "high-performance"
-        }}
-      >
-        <World />
-      </Canvas>
-
-    </div>
+    <Canvas
+      shadows
+      dpr={[1, 1.5]}
+      camera={{
+        position: [11, 9, 14],
+        fov: 42
+      }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance"
+      }}
+    >
+      <World />
+    </Canvas>
   );
 }
