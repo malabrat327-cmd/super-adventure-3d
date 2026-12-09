@@ -9,6 +9,7 @@ export default function Player({
   const group = useRef();
   const body = useRef();
   const head = useRef();
+
   const leftArm = useRef();
   const rightArm = useRef();
   const leftLeg = useRef();
@@ -27,15 +28,22 @@ export default function Player({
 
     const inputX = move?.x || 0;
     const inputZ = move?.z || 0;
+
     const inputLength = Math.sqrt(
       inputX * inputX + inputZ * inputZ
     );
 
     const moving = inputLength > 0.08;
 
-    const targetX = moving ? inputX / Math.max(1, inputLength) * 5 : 0;
-    const targetZ = moving ? inputZ / Math.max(1, inputLength) * 5 : 0;
+    const targetX = moving
+      ? (inputX / Math.max(1, inputLength)) * 5
+      : 0;
 
+    const targetZ = moving
+      ? (inputZ / Math.max(1, inputLength)) * 5
+      : 0;
+
+    // ПЛАВНОЕ ДВИЖЕНИЕ
     velocity.current.x = THREE.MathUtils.damp(
       velocity.current.x,
       targetX,
@@ -53,25 +61,26 @@ export default function Player({
     group.current.position.x += velocity.current.x * dt;
     group.current.position.z += velocity.current.z * dt;
 
-    // Ограничение движения границами острова
+    // ГРАНИЦЫ БОЛЬШОГО МИРА
     const distance = Math.sqrt(
       group.current.position.x ** 2 +
       group.current.position.z ** 2
     );
 
-    if (distance > 6.8) {
+    if (distance > 22) {
       const angle = Math.atan2(
         group.current.position.z,
         group.current.position.x
       );
 
-      group.current.position.x = Math.cos(angle) * 6.8;
-      group.current.position.z = Math.sin(angle) * 6.8;
+      group.current.position.x = Math.cos(angle) * 22;
+      group.current.position.z = Math.sin(angle) * 22;
     }
 
-    // Поворот героя в направлении движения
+    // ПОВОРОТ ПЕРСОНАЖА
     if (moving) {
       const angle = Math.atan2(inputX, inputZ);
+
       group.current.rotation.y = THREE.MathUtils.damp(
         group.current.rotation.y,
         angle,
@@ -80,8 +89,12 @@ export default function Player({
       );
     }
 
-    // Прыжок
-    if (move?.jump && !previousJump.current && grounded.current) {
+    // ПРЫЖОК
+    if (
+      move?.jump &&
+      !previousJump.current &&
+      grounded.current
+    ) {
       verticalSpeed.current = 7;
       grounded.current = false;
     }
@@ -90,7 +103,9 @@ export default function Player({
 
     if (!grounded.current) {
       verticalSpeed.current -= 18 * dt;
-      group.current.position.y += verticalSpeed.current * dt;
+
+      group.current.position.y +=
+        verticalSpeed.current * dt;
 
       if (group.current.position.y <= position[1]) {
         group.current.position.y = position[1];
@@ -99,7 +114,7 @@ export default function Player({
       }
     }
 
-    // Анимация движения
+    // АНИМАЦИЯ БЕГА
     if (moving) {
       walkTime.current += dt * 11;
     }
@@ -124,8 +139,9 @@ export default function Player({
       rightLeg.current.rotation.x = swing;
     }
 
-    // Дыхание и движение головы
-    const breathing = Math.sin(state.clock.elapsedTime * 2) * 0.025;
+    // ДЫХАНИЕ
+    const breathing =
+      Math.sin(state.clock.elapsedTime * 2) * 0.025;
 
     if (body.current) {
       body.current.position.y = 0.95 + breathing;
@@ -139,7 +155,7 @@ export default function Player({
   return (
     <group ref={group} position={position}>
 
-      {/* Тень */}
+      {/* ТЕНЬ */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.62, 0]}
@@ -152,7 +168,7 @@ export default function Player({
         />
       </mesh>
 
-      {/* Тело */}
+      {/* ТЕЛО */}
       <mesh ref={body} position={[0, 0.95, 0]}>
         <capsuleGeometry args={[0.34, 0.55, 8, 16]} />
         <meshStandardMaterial
@@ -161,7 +177,7 @@ export default function Player({
         />
       </mesh>
 
-      {/* Энергетический знак */}
+      {/* ЭНЕРГЕТИЧЕСКИЙ ЗНАК */}
       <mesh position={[0, 1.05, 0.29]}>
         <sphereGeometry args={[0.19, 24, 24]} />
         <meshStandardMaterial
@@ -171,14 +187,15 @@ export default function Player({
         />
       </mesh>
 
-      {/* Голова */}
+      {/* ГОЛОВА */}
       <group ref={head} position={[0, 1.75, 0]}>
+
         <mesh>
           <sphereGeometry args={[0.34, 32, 32]} />
           <meshStandardMaterial color="#f0bd86" />
         </mesh>
 
-        {/* Волосы */}
+        {/* ВОЛОСЫ */}
         <mesh position={[0, 0.19, -0.04]}>
           <sphereGeometry
             args={[
@@ -194,7 +211,7 @@ export default function Player({
           <meshStandardMaterial color="#493020" />
         </mesh>
 
-        {/* Глаза */}
+        {/* ГЛАЗА */}
         <mesh position={[-0.12, 0.02, 0.29]}>
           <sphereGeometry args={[0.045, 16, 16]} />
           <meshBasicMaterial color="#17252b" />
@@ -204,9 +221,10 @@ export default function Player({
           <sphereGeometry args={[0.045, 16, 16]} />
           <meshBasicMaterial color="#17252b" />
         </mesh>
+
       </group>
 
-      {/* Левая рука */}
+      {/* ЛЕВАЯ РУКА */}
       <group ref={leftArm} position={[-0.4, 1.15, 0]}>
         <mesh position={[0, -0.24, 0]}>
           <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
@@ -214,7 +232,7 @@ export default function Player({
         </mesh>
       </group>
 
-      {/* Правая рука */}
+      {/* ПРАВАЯ РУКА */}
       <group ref={rightArm} position={[0.4, 1.15, 0]}>
         <mesh position={[0, -0.24, 0]}>
           <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
@@ -222,24 +240,26 @@ export default function Player({
         </mesh>
       </group>
 
-      {/* Левая нога */}
+      {/* ЛЕВАЯ НОГА */}
       <group ref={leftLeg} position={[-0.19, 0.48, 0]}>
         <mesh position={[0, -0.18, 0]}>
           <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
           <meshStandardMaterial color="#263d69" />
         </mesh>
+
         <mesh position={[0, -0.37, 0.08]}>
           <boxGeometry args={[0.25, 0.13, 0.38]} />
           <meshStandardMaterial color="#182b45" />
         </mesh>
       </group>
 
-      {/* Правая нога */}
+      {/* ПРАВАЯ НОГА */}
       <group ref={rightLeg} position={[0.19, 0.48, 0]}>
         <mesh position={[0, -0.18, 0]}>
           <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
           <meshStandardMaterial color="#263d69" />
         </mesh>
+
         <mesh position={[0, -0.37, 0.08]}>
           <boxGeometry args={[0.25, 0.13, 0.38]} />
           <meshStandardMaterial color="#182b45" />
