@@ -1,8 +1,7 @@
 import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import * as THREE from "three";
 
-export default function Player({ position = [0, 0.7, 2.5] }) {
+export default function Player({ position = [0, 0.25, 2.5] }) {
   const group = useRef();
   const body = useRef();
   const head = useRef();
@@ -11,16 +10,12 @@ export default function Player({ position = [0, 0.7, 2.5] }) {
   const leftLeg = useRef();
   const rightLeg = useRef();
 
-  const clock = useRef(0);
-
   useFrame((state, delta) => {
     if (!group.current) return;
 
-    clock.current += delta;
+    const t = state.clock.elapsedTime;
 
-    const t = clock.current;
-
-    // Плавная анимация дыхания
+    // Дыхание персонажа
     const breathing = Math.sin(t * 2) * 0.025;
 
     if (body.current) {
@@ -32,30 +27,19 @@ export default function Player({ position = [0, 0.7, 2.5] }) {
       head.current.rotation.y = Math.sin(t * 0.7) * 0.08;
     }
 
-    // Лёгкое покачивание рук и ног
-    const walking = Math.sin(t * 8) * 0.08;
+    // Лёгкая анимация рук и ног
+    const walking = Math.sin(t * 4) * 0.08;
 
-    if (leftArm.current) {
-      leftArm.current.rotation.x = walking;
-    }
-
-    if (rightArm.current) {
-      rightArm.current.rotation.x = -walking;
-    }
-
-    if (leftLeg.current) {
-      leftLeg.current.rotation.x = -walking;
-    }
-
-    if (rightLeg.current) {
-      rightLeg.current.rotation.x = walking;
-    }
+    if (leftArm.current) leftArm.current.rotation.x = walking;
+    if (rightArm.current) rightArm.current.rotation.x = -walking;
+    if (leftLeg.current) leftLeg.current.rotation.x = -walking;
+    if (rightLeg.current) rightLeg.current.rotation.x = walking;
   });
 
   return (
     <group ref={group} position={position}>
 
-      {/* Тень под персонажем */}
+      {/* Тень под ногами */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.62, 0]}
@@ -77,24 +61,24 @@ export default function Player({ position = [0, 0.7, 2.5] }) {
         />
       </mesh>
 
-      {/* Грудная деталь */}
+      {/* Эмблема на груди */}
       <mesh position={[0, 1.05, 0.29]}>
         <sphereGeometry args={[0.19, 24, 24]} />
         <meshStandardMaterial
           color="#8cffbc"
           metalness={0.2}
           roughness={0.3}
+          emissive="#167b55"
+          emissiveIntensity={0.5}
         />
       </mesh>
 
       {/* Голова */}
       <group ref={head} position={[0, 1.75, 0]}>
+
         <mesh>
           <sphereGeometry args={[0.34, 32, 32]} />
-          <meshStandardMaterial
-            color="#f0bd86"
-            roughness={0.5}
-          />
+          <meshStandardMaterial color="#f0bd86" />
         </mesh>
 
         {/* Волосы */}
@@ -106,80 +90,72 @@ export default function Player({ position = [0, 0.7, 2.5] }) {
         </mesh>
 
         {/* Левый глаз */}
-        <mesh position={[-0.12, 0.02, 0.295]}>
-          <sphereGeometry args={[0.055, 16, 16]} />
-          <meshStandardMaterial color="#ffffff" />
-        </mesh>
-
-        <mesh position={[-0.12, 0.02, 0.34]}>
-          <sphereGeometry args={[0.027, 16, 16]} />
-          <meshBasicMaterial color="#172b35" />
+        <mesh position={[-0.12, 0.02, 0.29]}>
+          <sphereGeometry args={[0.045, 16, 16]} />
+          <meshStandardMaterial color="#17252b" />
         </mesh>
 
         {/* Правый глаз */}
-        <mesh position={[0.12, 0.02, 0.295]}>
-          <sphereGeometry args={[0.055, 16, 16]} />
-          <meshStandardMaterial color="#ffffff" />
-        </mesh>
-
-        <mesh position={[0.12, 0.02, 0.34]}>
-          <sphereGeometry args={[0.027, 16, 16]} />
-          <meshBasicMaterial color="#172b35" />
+        <mesh position={[0.12, 0.02, 0.29]}>
+          <sphereGeometry args={[0.045, 16, 16]} />
+          <meshStandardMaterial color="#17252b" />
         </mesh>
 
         {/* Улыбка */}
         <mesh position={[0, -0.12, 0.31]}>
-          <boxGeometry args={[0.12, 0.025, 0.025]} />
-          <meshBasicMaterial color="#633a2b" />
+          <sphereGeometry args={[0.055, 16, 12]} />
+          <meshStandardMaterial color="#8c4434" />
         </mesh>
+
       </group>
 
       {/* Левая рука */}
-      <mesh
-        ref={leftArm}
-        position={[-0.43, 1.05, 0]}
-      >
-        <capsuleGeometry args={[0.105, 0.43, 6, 12]} />
-        <meshStandardMaterial color="#f0bd86" />
-      </mesh>
+      <group ref={leftArm} position={[-0.42, 1.2, 0]}>
+        <mesh>
+          <capsuleGeometry args={[0.12, 0.48, 6, 12]} />
+          <meshStandardMaterial color="#16865d" />
+        </mesh>
+        <mesh position={[0, -0.3, 0]}>
+          <sphereGeometry args={[0.13, 16, 16]} />
+          <meshStandardMaterial color="#f0bd86" />
+        </mesh>
+      </group>
 
       {/* Правая рука */}
-      <mesh
-        ref={rightArm}
-        position={[0.43, 1.05, 0]}
-      >
-        <capsuleGeometry args={[0.105, 0.43, 6, 12]} />
-        <meshStandardMaterial color="#f0bd86" />
-      </mesh>
+      <group ref={rightArm} position={[0.42, 1.2, 0]}>
+        <mesh>
+          <capsuleGeometry args={[0.12, 0.48, 6, 12]} />
+          <meshStandardMaterial color="#16865d" />
+        </mesh>
+        <mesh position={[0, -0.3, 0]}>
+          <sphereGeometry args={[0.13, 16, 16]} />
+          <meshStandardMaterial color="#f0bd86" />
+        </mesh>
+      </group>
 
       {/* Левая нога */}
-      <mesh
-        ref={leftLeg}
-        position={[-0.18, 0.38, 0]}
-      >
-        <capsuleGeometry args={[0.13, 0.38, 6, 12]} />
-        <meshStandardMaterial color="#243f78" />
-      </mesh>
+      <group ref={leftLeg} position={[-0.19, 0.48, 0]}>
+        <mesh>
+          <capsuleGeometry args={[0.13, 0.35, 6, 12]} />
+          <meshStandardMaterial color="#263e65" />
+        </mesh>
+        <mesh position={[0, -0.28, 0.08]}>
+          <boxGeometry args={[0.28, 0.17, 0.42]} />
+          <meshStandardMaterial color="#17252d" />
+        </mesh>
+      </group>
 
       {/* Правая нога */}
-      <mesh
-        ref={rightLeg}
-        position={[0.18, 0.38, 0]}
-      >
-        <capsuleGeometry args={[0.13, 0.38, 6, 12]} />
-        <meshStandardMaterial color="#243f78" />
-      </mesh>
-
-      {/* Обувь */}
-      <mesh position={[-0.18, 0.12, 0.09]}>
-        <boxGeometry args={[0.28, 0.16, 0.4]} />
-        <meshStandardMaterial color="#f5c34f" />
-      </mesh>
-
-      <mesh position={[0.18, 0.12, 0.09]}>
-        <boxGeometry args={[0.28, 0.16, 0.4]} />
-        <meshStandardMaterial color="#f5c34f" />
-      </mesh>
+      <group ref={rightLeg} position={[0.19, 0.48, 0]}>
+        <mesh>
+          <capsuleGeometry args={[0.13, 0.35, 6, 12]} />
+          <meshStandardMaterial color="#263e65" />
+        </mesh>
+        <mesh position={[0, -0.28, 0.08]}>
+          <boxGeometry args={[0.28, 0.17, 0.42]} />
+          <meshStandardMaterial color="#17252d" />
+        </mesh>
+      </group>
 
     </group>
   );
