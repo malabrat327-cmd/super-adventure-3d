@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+
 import {
   Coins,
   Play,
@@ -6,10 +7,12 @@ import {
   Gift,
   Settings,
   ArrowLeft,
-  Sparkles
+  Sparkles,
+  Zap
 } from "lucide-react";
 
 import GameScene from "./GameScene.jsx";
+import Joystick from "./Joystick.jsx";
 import "./style.css";
 
 export default function App() {
@@ -17,32 +20,73 @@ export default function App() {
   const [coins, setCoins] = useState(250);
   const [level, setLevel] = useState(1);
 
+  const [move, setMove] = useState({
+    x: 0,
+    z: 0,
+    jump: false
+  });
+
+  function updateDirection(direction) {
+    setMove(current => ({
+      ...current,
+      x: direction.x,
+      z: direction.z
+    }));
+  }
+
+  function jumpStart(event) {
+    event.preventDefault();
+
+    setMove(current => ({
+      ...current,
+      jump: true
+    }));
+  }
+
+  function jumpEnd(event) {
+    event.preventDefault();
+
+    setMove(current => ({
+      ...current,
+      jump: false
+    }));
+  }
+
+  function openWorld() {
+    setMove({ x: 0, z: 0, jump: false });
+    setScreen("world");
+  }
+
   return (
     <main className="app">
+
+      {/* ВЕРХНЯЯ ПАНЕЛЬ */}
       <header className="top-bar">
         <div className="game-logo">
-          <Sparkles size={22} />
+          <Sparkles size={25} />
           <span>SUPER ADVENTURE</span>
         </div>
 
         <div className="coin-counter">
-          <Coins size={19} />
-          <span>{coins.toLocaleString()}</span>
+          <Coins size={21} />
+          <span>{coins.toLocaleString("ru-RU")}</span>
         </div>
       </header>
 
+      {/* ГЛАВНОЕ МЕНЮ */}
       {screen === "menu" && (
         <section className="main-menu">
           <div className="menu-content">
+
             <div className="hero-orb">
               <div className="orb-core">
-                <Sparkles size={52} />
+                <Sparkles size={65} />
               </div>
             </div>
 
-            <p className="game-subtitle">
-              THE WORLD OF LEGENDS
-            </p>
+            <div className="game-subtitle">
+              YOUR ADVENTURE BEGINS
+            </div>
 
             <h1>
               SUPER
@@ -50,15 +94,15 @@ export default function App() {
             </h1>
 
             <p className="menu-description">
-              Открой удивительный мир приключений,
-              сокровищ и древних тайн.
+              Исследуй волшебный мир, собирай сокровища
+              и открывай новые приключения!
             </p>
 
             <button
               className="primary-button"
-              onClick={() => setScreen("world")}
+              onClick={openWorld}
             >
-              <Play size={21} fill="currentColor" />
+              <Play size={22} />
               НАЧАТЬ ПРИКЛЮЧЕНИЕ
             </button>
 
@@ -66,31 +110,77 @@ export default function App() {
               <span>ТВОЙ УРОВЕНЬ</span>
               <strong>{level}</strong>
             </div>
+
           </div>
         </section>
       )}
 
+      {/* ИГРОВОЙ МИР */}
       {screen === "world" && (
         <section className="world-screen">
+
           <div className="world-heading">
+
             <button
               className="back-button"
               onClick={() => setScreen("menu")}
             >
-              <ArrowLeft size={20} />
+              <ArrowLeft size={25} />
             </button>
 
             <div>
-              <span>ПЕРВЫЙ МИР</span>
-              <h2>GREEN KINGDOM</h2>
+              <span>WORLD 01</span>
+              <h2>ИЗУМРУДНЫЙ ОСТРОВ</h2>
             </div>
+
           </div>
 
+          {/* ИГРОВАЯ СЦЕНА */}
           <div className="game-scene">
-            <GameScene />
+
+            <GameScene move={move} />
+
+            {/* ДЖОЙСТИК */}
+            <Joystick onMove={updateDirection} />
+
+            {/* КНОПКА ПРЫЖКА */}
+            <button
+              onPointerDown={jumpStart}
+              onPointerUp={jumpEnd}
+              onPointerCancel={jumpEnd}
+              onContextMenu={event => event.preventDefault()}
+              style={{
+                position: "absolute",
+                right: "22px",
+                bottom: "30px",
+                width: "82px",
+                height: "82px",
+                borderRadius: "50%",
+                border: "2px solid #b5ffdb",
+                background: "linear-gradient(145deg, #83ffc1, #15976c)",
+                color: "#073c2c",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexDirection: "column",
+                gap: "2px",
+                fontWeight: "900",
+                fontSize: "11px",
+                boxShadow: "0 0 25px #48f4ad77",
+                zIndex: 25,
+                touchAction: "none",
+                userSelect: "none"
+              }}
+            >
+              <Zap size={29} />
+              JUMP
+            </button>
+
           </div>
 
+          {/* ИНФОРМАЦИЯ */}
           <div className="world-info">
+
             <div>
               <span>МИР</span>
               <strong>01 / 05</strong>
@@ -105,51 +195,62 @@ export default function App() {
               <span>СОБРАНО</span>
               <strong>0 / 100</strong>
             </div>
+
           </div>
 
           <button
             className="primary-button world-button"
             onClick={() => {
-              setCoins((value) => value + 10);
-              setLevel((value) => value + 1);
+              setCoins(value => value + 10);
+              setLevel(value => value + 1);
             }}
           >
-            <Sparkles size={19} />
-            ПОЛУЧИТЬ БОНУС
+            <Gift size={21} />
+            ПОЛУЧИТЬ БОНУС +10
           </button>
+
         </section>
       )}
 
+      {/* МАГАЗИН */}
       {screen === "shop" && (
         <section className="placeholder-screen">
-          <ShoppingBag size={48} />
+          <ShoppingBag size={55} />
           <h2>МАГАЗИН</h2>
-          <p>Скоро здесь появятся предметы и улучшения.</p>
+          <p>Скоро здесь появятся улучшения и предметы!</p>
         </section>
       )}
 
+      {/* НАГРАДЫ */}
       {screen === "rewards" && (
         <section className="placeholder-screen">
-          <Gift size={48} />
+          <Gift size={55} />
           <h2>НАГРАДЫ</h2>
-          <p>Скоро здесь появятся ежедневные награды.</p>
+          <p>Выполняй задания и получай награды!</p>
         </section>
       )}
 
+      {/* НАСТРОЙКИ */}
       {screen === "settings" && (
         <section className="placeholder-screen">
-          <Settings size={48} />
+          <Settings size={55} />
           <h2>НАСТРОЙКИ</h2>
           <p>Настройки игры появятся здесь.</p>
         </section>
       )}
 
+      {/* НИЖНЯЯ НАВИГАЦИЯ */}
       <nav className="bottom-navigation">
+
         <button
-          className={screen === "menu" || screen === "world" ? "active" : ""}
+          className={
+            screen === "menu" || screen === "world"
+              ? "active"
+              : ""
+          }
           onClick={() => setScreen("menu")}
         >
-          <Play size={20} />
+          <Play size={22} />
           <span>ИГРА</span>
         </button>
 
@@ -157,7 +258,7 @@ export default function App() {
           className={screen === "shop" ? "active" : ""}
           onClick={() => setScreen("shop")}
         >
-          <ShoppingBag size={20} />
+          <ShoppingBag size={22} />
           <span>МАГАЗИН</span>
         </button>
 
@@ -165,7 +266,7 @@ export default function App() {
           className={screen === "rewards" ? "active" : ""}
           onClick={() => setScreen("rewards")}
         >
-          <Gift size={20} />
+          <Gift size={22} />
           <span>НАГРАДЫ</span>
         </button>
 
@@ -173,10 +274,12 @@ export default function App() {
           className={screen === "settings" ? "active" : ""}
           onClick={() => setScreen("settings")}
         >
-          <Settings size={20} />
+          <Settings size={22} />
           <span>НАСТРОЙКИ</span>
         </button>
+
       </nav>
+
     </main>
   );
 }
