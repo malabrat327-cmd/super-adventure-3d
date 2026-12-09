@@ -3,403 +3,270 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 const PLAYER_SPEED = 7;
-const JUMP_POWER = 10;
-const GRAVITY = 25;
+const JUMP_POWER = 11;
+const GRAVITY = 27;
 
-const GROUND_TOP = 0.47;
-const FOOT_OFFSET = 0.62;
-const PLAYER_WIDTH = 0.38;
+const GROUND_TOP = 0;
+const PLAYER_HEIGHT = 1.65;
+const PLAYER_WIDTH = 0.65;
 
-// Кирпичные блоки и блоки с вопросами
+// Координаты блоков должны совпадать с GameScene.jsx
 const BLOCKS = [
-  [12, 3.1, 1],
-  [13, 3.1, 1],
-  [14, 3.1, 1],
-  [28, 3.1, 1],
-  [29, 3.1, 1],
-  [45, 3.1, 1],
-  [46, 3.1, 1],
-  [47, 3.1, 1],
-  [75, 3.1, 1],
-  [76, 3.1, 1],
-  [110, 3.1, 1],
-  [111, 3.1, 1],
-  [140, 3.1, 1],
-  [141, 3.1, 1],
-  [170, 3.1, 1],
-  [171, 3.1, 1],
-  [18, 3.2, 1.1],
-  [32, 3.2, 1.1],
-  [60, 3.2, 1.1],
-  [85, 3.2, 1.1],
-  [130, 3.2, 1.1],
-  [160, 3.2, 1.1],
-  [190, 3.2, 1.1]
+  { x: 12, y: 2.2, w: 1, h: 1 },
+  { x: 13, y: 2.2, w: 1, h: 1 },
+  { x: 14, y: 2.2, w: 1, h: 1 },
+
+  { x: 19, y: 2.2, w: 1, h: 1 },
+  { x: 20, y: 2.2, w: 1, h: 1 },
+  { x: 21, y: 2.2, w: 1, h: 1 },
+
+  { x: 32, y: 2.2, w: 1, h: 1 },
+  { x: 33, y: 2.2, w: 1, h: 1 },
+
+  { x: 48, y: 2.2, w: 1, h: 1 },
+  { x: 49, y: 2.2, w: 1, h: 1 },
+  { x: 50, y: 2.2, w: 1, h: 1 },
+
+  { x: 60, y: 2.2, w: 1, h: 1 },
+  { x: 61, y: 2.2, w: 1, h: 1 },
+
+  { x: 78, y: 2.2, w: 1, h: 1 },
+  { x: 79, y: 2.2, w: 1, h: 1 },
 ];
 
 export default function Player({
-  position = [0, 1.09, 2.5],
-  move = { x: 0, z: 0, jump: false }
+  position = [0, 0, 0],
+  move = { x: 0, z: 0, jump: false },
 }) {
   const group = useRef();
   const body = useRef();
-  const head = useRef();
-
-  const leftArm = useRef();
-  const rightArm = useRef();
   const leftLeg = useRef();
   const rightLeg = useRef();
+  const leftArm = useRef();
+  const rightArm = useRef();
 
-  const velocityX = useRef(0);
-  const verticalSpeed = useRef(0);
-
+  const velocityY = useRef(0);
   const grounded = useRef(true);
-  const previousJump = useRef(false);
-  const walkTime = useRef(0);
 
   useFrame((state, delta) => {
     if (!group.current) return;
 
-    const dt = Math.min(delta, 0.035);
-
+    const dt = Math.min(delta, 0.04);
     const player = group.current;
-    const inputX = THREE.MathUtils.clamp(
-      move?.x || 0,
-      -1,
-      1
-    );
 
-    const moving = Math.abs(inputX) > 0.08;
+    // ДВИЖЕНИЕ ВПЕРЁД И НАЗАД
+    const direction = move?.x || 0;
 
-    // =================================
-    // ГОРИЗОНТАЛЬНОЕ ДВИЖЕНИЕ
-    // =================================
+    player.position.x += direction * PLAYER_SPEED * dt;
 
-    const oldX = player.position.x;
-
-    velocityX.current = THREE.MathUtils.damp(
-      velocityX.current,
-      moving ? inputX * PLAYER_SPEED : 0,
-      moving ? 10 : 14,
-      dt
-    );
-
-    player.position.x += velocityX.current * dt;
-
-    // =================================
-    // СТОЛКНОВЕНИЯ С БЛОКАМИ СБОКУ
-    // =================================
-
-    const playerBottom =
-      player.position.y - FOOT_OFFSET;
-
-    const playerTop =
-      player.position.y + 2.35;
-
-    for (const [blockX, blockY, size] of BLOCKS) {
-      const blockLeft = blockX - size / 2;
-      const blockRight = blockX + size / 2;
-      const blockBottom = blockY - 0.5;
-      const blockTop = blockY + 0.5;
-
-      const verticalOverlap =
-        playerTop > blockBottom &&
-        playerBottom < blockTop;
-
-      if (!verticalOverlap) continue;
-
-      const crossedFromLeft =
-        oldX + PLAYER_WIDTH <= blockLeft &&
-        player.position.x + PLAYER_WIDTH > blockLeft;
-
-      const crossedFromRight =
-        oldX - PLAYER_WIDTH >= blockRight &&
-        player.position.x - PLAYER_WIDTH < blockRight;
-
-      if (crossedFromLeft) {
-        player.position.x = blockLeft - PLAYER_WIDTH;
-        velocityX.current = 0;
-      }
-
-      if (crossedFromRight) {
-        player.position.x = blockRight + PLAYER_WIDTH;
-        velocityX.current = 0;
-      }
+    if (player.position.x < 0) {
+      player.position.x = 0;
     }
 
-    // =================================
     // ПОВОРОТ ПЕРСОНАЖА
-    // =================================
-
-    if (moving) {
-      const targetRotation =
-        inputX > 0 ? Math.PI / 2 : -Math.PI / 2;
-
-      player.rotation.y = THREE.MathUtils.damp(
-        player.rotation.y,
-        targetRotation,
-        12,
-        dt
-      );
+    if (direction > 0.05) {
+      player.rotation.y = 0;
+    } else if (direction < -0.05) {
+      player.rotation.y = Math.PI;
     }
 
-    // =================================
     // ПРЫЖОК
-    // =================================
-
-    if (
-      move?.jump &&
-      !previousJump.current &&
-      grounded.current
-    ) {
-      verticalSpeed.current = JUMP_POWER;
+    if (move?.jump && grounded.current) {
+      velocityY.current = JUMP_POWER;
       grounded.current = false;
     }
 
-    previousJump.current = !!move?.jump;
+    // ГРАВИТАЦИЯ
+    const previousY = player.position.y;
 
-    // =================================
-    // ВЕРТИКАЛЬНАЯ ФИЗИКА
-    // =================================
+    velocityY.current -= GRAVITY * dt;
+    player.position.y += velocityY.current * dt;
 
-    const oldBottom =
-      player.position.y - FOOT_OFFSET;
-
-    if (!grounded.current) {
-      verticalSpeed.current -= GRAVITY * dt;
-
-      player.position.y += verticalSpeed.current * dt;
-    }
-
-    const newBottom =
-      player.position.y - FOOT_OFFSET;
-
-    let landingHeight = GROUND_TOP;
-
-    // Проверяем приземление на блоки
-    for (const [blockX, blockY, size] of BLOCKS) {
-      const blockLeft = blockX - size / 2;
-      const blockRight = blockX + size / 2;
-      const blockTop = blockY + 0.5;
-
-      const overlapsX =
-        player.position.x + PLAYER_WIDTH > blockLeft &&
-        player.position.x - PLAYER_WIDTH < blockRight;
-
-      const fallingOntoBlock =
-        verticalSpeed.current <= 0 &&
-        oldBottom >= blockTop - 0.12 &&
-        newBottom <= blockTop;
-
-      if (overlapsX && fallingOntoBlock) {
-        landingHeight = Math.max(
-          landingHeight,
-          blockTop
-        );
-      }
-    }
-
-    // Приземление
-    if (newBottom <= landingHeight) {
-      player.position.y = landingHeight + FOOT_OFFSET;
-      verticalSpeed.current = 0;
+    // ЗЕМЛЯ
+    if (player.position.y <= GROUND_TOP) {
+      player.position.y = GROUND_TOP;
+      velocityY.current = 0;
       grounded.current = true;
-    } else {
-      grounded.current = false;
     }
 
-    // =================================
-    // УДАР ГОЛОВОЙ О БЛОКИ
-    // =================================
+    // СТОЛКНОВЕНИЯ С БЛОКАМИ
+    for (const block of BLOCKS) {
+      const blockLeft = block.x - block.w / 2;
+      const blockRight = block.x + block.w / 2;
+      const blockBottom = block.y - block.h / 2;
+      const blockTop = block.y + block.h / 2;
 
-    if (verticalSpeed.current > 0) {
-      const oldTop = oldBottom + 2.35;
-      const newTop = newBottom + 2.35;
+      const playerLeft = player.position.x - PLAYER_WIDTH / 2;
+      const playerRight = player.position.x + PLAYER_WIDTH / 2;
 
-      for (const [blockX, blockY, size] of BLOCKS) {
-        const blockLeft = blockX - size / 2;
-        const blockRight = blockX + size / 2;
-        const blockBottom = blockY - 0.5;
+      const horizontalOverlap =
+        playerRight > blockLeft &&
+        playerLeft < blockRight;
 
-        const overlapsX =
-          player.position.x + PLAYER_WIDTH > blockLeft &&
-          player.position.x - PLAYER_WIDTH < blockRight;
+      // Приземление на блок
+      if (
+        horizontalOverlap &&
+        velocityY.current <= 0 &&
+        previousY >= blockTop &&
+        player.position.y <= blockTop
+      ) {
+        player.position.y = blockTop;
+        velocityY.current = 0;
+        grounded.current = true;
+      }
 
-        if (
-          overlapsX &&
-          oldTop <= blockBottom &&
-          newTop >= blockBottom
-        ) {
-          player.position.y =
-            blockBottom - 2.35 + FOOT_OFFSET;
+      // Удар головой о блок
+      const previousHead = previousY + PLAYER_HEIGHT;
+      const currentHead = player.position.y + PLAYER_HEIGHT;
 
-          verticalSpeed.current = 0;
-          break;
+      if (
+        horizontalOverlap &&
+        velocityY.current > 0 &&
+        previousHead <= blockBottom &&
+        currentHead >= blockBottom
+      ) {
+        player.position.y = blockBottom - PLAYER_HEIGHT;
+        velocityY.current = 0;
+      }
+
+      // Боковое столкновение с блоком
+      const verticalOverlap =
+        player.position.y < blockTop &&
+        player.position.y + PLAYER_HEIGHT > blockBottom;
+
+      if (verticalOverlap && horizontalOverlap) {
+        if (direction > 0) {
+          player.position.x = blockLeft - PLAYER_WIDTH / 2;
+        } else if (direction < 0) {
+          player.position.x = blockRight + PLAYER_WIDTH / 2;
         }
       }
     }
 
-    // =================================
-    // ОГРАНИЧЕНИЕ ГЛУБИНЫ
-    // =================================
-
-    player.position.z = position[2];
-
-    // =================================
     // АНИМАЦИЯ БЕГА
-    // =================================
+    const moving = Math.abs(direction) > 0.05;
+    const time = state.clock.elapsedTime;
 
-    if (moving && grounded.current) {
-      walkTime.current += dt * 13;
-    }
-
-    const swing =
-      moving && grounded.current
-        ? Math.sin(walkTime.current) * 0.8
-        : 0;
-
-    if (leftArm.current) {
-      leftArm.current.rotation.x = swing;
-    }
-
-    if (rightArm.current) {
-      rightArm.current.rotation.x = -swing;
-    }
-
-    if (leftLeg.current) {
-      leftLeg.current.rotation.x = -swing;
-    }
-
-    if (rightLeg.current) {
-      rightLeg.current.rotation.x = swing;
-    }
-
-    // Анимация прыжка
-    if (!grounded.current) {
-      if (leftLeg.current) {
-        leftLeg.current.rotation.x = -0.5;
-      }
-
-      if (rightLeg.current) {
-        rightLeg.current.rotation.x = 0.5;
-      }
-    }
-
-    // Наклон при беге
     if (body.current) {
-      body.current.rotation.z =
-        moving && grounded.current ? -inputX * 0.08 : 0;
-
-      body.current.position.y =
-        0.95 + Math.sin(state.clock.elapsedTime * 3) * 0.025;
+      body.current.position.y = moving
+        ? Math.abs(Math.sin(time * 12)) * 0.06
+        : 0;
     }
 
-    if (head.current) {
-      head.current.position.y =
-        1.75 + Math.sin(state.clock.elapsedTime * 3) * 0.025;
+    if (leftLeg.current && rightLeg.current) {
+      const swing = moving ? Math.sin(time * 12) * 0.65 : 0;
+
+      leftLeg.current.rotation.x = swing;
+      rightLeg.current.rotation.x = -swing;
+    }
+
+    if (leftArm.current && rightArm.current) {
+      const swing = moving ? Math.sin(time * 12) * 0.5 : 0;
+
+      leftArm.current.rotation.x = -swing;
+      rightArm.current.rotation.x = swing;
     }
   });
 
   return (
-    <group ref={group} position={position}>
+    <group
+      ref={group}
+      name="adventure-player"
+      position={position}
+    >
+      <group ref={body}>
 
-      {/* ТЕНЬ */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.62, 0]}
-      >
-        <circleGeometry args={[0.42, 32]} />
-        <meshBasicMaterial
-          color="#071b16"
-          transparent
-          opacity={0.35}
-        />
-      </mesh>
-
-      {/* ТЕЛО */}
-      <mesh ref={body} position={[0, 0.95, 0]}>
-        <capsuleGeometry args={[0.34, 0.55, 8, 16]} />
-        <meshStandardMaterial
-          color="#167b55"
-          roughness={0.65}
-        />
-      </mesh>
-
-      {/* ЭНЕРГЕТИЧЕСКИЙ ЗНАК */}
-      <mesh position={[0, 1.05, 0.29]}>
-        <sphereGeometry args={[0.19, 24, 24]} />
-        <meshStandardMaterial
-          color="#8cffbc"
-          emissive="#20ff91"
-          emissiveIntensity={0.5}
-        />
-      </mesh>
-
-      {/* ГОЛОВА */}
-      <group ref={head} position={[0, 1.75, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.34, 32, 32]} />
-          <meshStandardMaterial color="#f0bd86" />
+        {/* ТЕЛО */}
+        <mesh position={[0, 0.88, 0]} castShadow>
+          <capsuleGeometry args={[0.34, 0.48, 6, 12]} />
+          <meshStandardMaterial color="#e63932" roughness={0.65} />
         </mesh>
 
-        <mesh position={[0, 0.19, -0.04]}>
+        {/* ГОЛОВА */}
+        <mesh position={[0, 1.48, 0]} castShadow>
+          <sphereGeometry args={[0.38, 24, 24]} />
+          <meshStandardMaterial color="#ffc58f" roughness={0.7} />
+        </mesh>
+
+        {/* ШАПКА */}
+        <mesh position={[0, 1.78, 0]} castShadow>
           <sphereGeometry
-            args={[0.33, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
+            args={[0.39, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]}
           />
-          <meshStandardMaterial color="#493020" />
+          <meshStandardMaterial color="#e52b25" />
         </mesh>
 
-        <mesh position={[-0.12, 0.02, 0.29]}>
-          <sphereGeometry args={[0.045, 16, 16]} />
-          <meshBasicMaterial color="#17252b" />
+        <mesh position={[0, 1.68, 0.17]} castShadow>
+          <boxGeometry args={[0.58, 0.1, 0.42]} />
+          <meshStandardMaterial color="#c91e1e" />
         </mesh>
 
-        <mesh position={[0.12, 0.02, 0.29]}>
-          <sphereGeometry args={[0.045, 16, 16]} />
-          <meshBasicMaterial color="#17252b" />
+        {/* ГЛАЗА */}
+        <mesh position={[0.14, 1.49, 0.32]}>
+          <sphereGeometry args={[0.065, 12, 12]} />
+          <meshStandardMaterial color="#ffffff" />
         </mesh>
+
+        <mesh position={[0.16, 1.49, 0.375]}>
+          <sphereGeometry args={[0.032, 12, 12]} />
+          <meshStandardMaterial color="#222222" />
+        </mesh>
+
+        {/* НОС */}
+        <mesh position={[0.02, 1.39, 0.37]}>
+          <sphereGeometry args={[0.09, 12, 12]} />
+          <meshStandardMaterial color="#ffc58f" />
+        </mesh>
+
+        {/* ЛЕВАЯ РУКА */}
+        <group ref={leftArm} position={[-0.39, 1.02, 0]}>
+          <mesh position={[0, -0.18, 0]} castShadow>
+            <capsuleGeometry args={[0.12, 0.3, 5, 10]} />
+            <meshStandardMaterial color="#e63932" />
+          </mesh>
+          <mesh position={[0, -0.39, 0]}>
+            <sphereGeometry args={[0.13, 12, 12]} />
+            <meshStandardMaterial color="#ffc58f" />
+          </mesh>
+        </group>
+
+        {/* ПРАВАЯ РУКА */}
+        <group ref={rightArm} position={[0.39, 1.02, 0]}>
+          <mesh position={[0, -0.18, 0]} castShadow>
+            <capsuleGeometry args={[0.12, 0.3, 5, 10]} />
+            <meshStandardMaterial color="#e63932" />
+          </mesh>
+          <mesh position={[0, -0.39, 0]}>
+            <sphereGeometry args={[0.13, 12, 12]} />
+            <meshStandardMaterial color="#ffc58f" />
+          </mesh>
+        </group>
+
+        {/* ЛЕВАЯ НОГА */}
+        <group ref={leftLeg} position={[-0.18, 0.43, 0]}>
+          <mesh position={[0, -0.17, 0]} castShadow>
+            <capsuleGeometry args={[0.14, 0.28, 5, 10]} />
+            <meshStandardMaterial color="#3156a5" />
+          </mesh>
+          <mesh position={[0, -0.35, 0.08]} castShadow>
+            <boxGeometry args={[0.3, 0.17, 0.4]} />
+            <meshStandardMaterial color="#63351e" />
+          </mesh>
+        </group>
+
+        {/* ПРАВАЯ НОГА */}
+        <group ref={rightLeg} position={[0.18, 0.43, 0]}>
+          <mesh position={[0, -0.17, 0]} castShadow>
+            <capsuleGeometry args={[0.14, 0.28, 5, 10]} />
+            <meshStandardMaterial color="#3156a5" />
+          </mesh>
+          <mesh position={[0, -0.35, 0.08]} castShadow>
+            <boxGeometry args={[0.3, 0.17, 0.4]} />
+            <meshStandardMaterial color="#63351e" />
+          </mesh>
+        </group>
+
       </group>
-
-      {/* РУКИ */}
-      <group ref={leftArm} position={[-0.4, 1.15, 0]}>
-        <mesh position={[0, -0.24, 0]}>
-          <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
-          <meshStandardMaterial color="#167b55" />
-        </mesh>
-      </group>
-
-      <group ref={rightArm} position={[0.4, 1.15, 0]}>
-        <mesh position={[0, -0.24, 0]}>
-          <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
-          <meshStandardMaterial color="#167b55" />
-        </mesh>
-      </group>
-
-      {/* НОГИ */}
-      <group ref={leftLeg} position={[-0.19, 0.48, 0]}>
-        <mesh position={[0, -0.18, 0]}>
-          <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
-          <meshStandardMaterial color="#263d69" />
-        </mesh>
-
-        <mesh position={[0, -0.37, 0.08]}>
-          <boxGeometry args={[0.25, 0.13, 0.38]} />
-          <meshStandardMaterial color="#182b45" />
-        </mesh>
-      </group>
-
-      <group ref={rightLeg} position={[0.19, 0.48, 0]}>
-        <mesh position={[0, -0.18, 0]}>
-          <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
-          <meshStandardMaterial color="#263d69" />
-        </mesh>
-
-        <mesh position={[0, -0.37, 0.08]}>
-          <boxGeometry args={[0.25, 0.13, 0.38]} />
-          <meshStandardMaterial color="#182b45" />
-        </mesh>
-      </group>
-
     </group>
   );
 }
