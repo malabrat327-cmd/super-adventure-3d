@@ -3,11 +3,42 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 const PLAYER_SPEED = 7;
-const JUMP_POWER = 9;
-const GRAVITY = 24;
+const JUMP_POWER = 10;
+const GRAVITY = 25;
+
+const GROUND_TOP = 0.47;
+const FOOT_OFFSET = 0.62;
+const PLAYER_WIDTH = 0.38;
+
+// Кирпичные блоки и блоки с вопросами
+const BLOCKS = [
+  [12, 3.1, 1],
+  [13, 3.1, 1],
+  [14, 3.1, 1],
+  [28, 3.1, 1],
+  [29, 3.1, 1],
+  [45, 3.1, 1],
+  [46, 3.1, 1],
+  [47, 3.1, 1],
+  [75, 3.1, 1],
+  [76, 3.1, 1],
+  [110, 3.1, 1],
+  [111, 3.1, 1],
+  [140, 3.1, 1],
+  [141, 3.1, 1],
+  [170, 3.1, 1],
+  [171, 3.1, 1],
+  [18, 3.2, 1.1],
+  [32, 3.2, 1.1],
+  [60, 3.2, 1.1],
+  [85, 3.2, 1.1],
+  [130, 3.2, 1.1],
+  [160, 3.2, 1.1],
+  [190, 3.2, 1.1]
+];
 
 export default function Player({
-  position = [0, 0.25, 2.5],
+  position = [0, 1.09, 2.5],
   move = { x: 0, z: 0, jump: false }
 }) {
   const group = useRef();
@@ -29,9 +60,9 @@ export default function Player({
   useFrame((state, delta) => {
     if (!group.current) return;
 
-    const dt = Math.min(delta, 0.04);
+    const dt = Math.min(delta, 0.035);
 
-    // ДВИЖЕНИЕ ТОЛЬКО ПО ГОРИЗОНТАЛИ
+    const player = group.current;
     const inputX = THREE.MathUtils.clamp(
       move?.x || 0,
       -1,
@@ -40,35 +71,82 @@ export default function Player({
 
     const moving = Math.abs(inputX) > 0.08;
 
-    const targetSpeed = inputX * PLAYER_SPEED;
+    // =================================
+    // ГОРИЗОНТАЛЬНОЕ ДВИЖЕНИЕ
+    // =================================
+
+    const oldX = player.position.x;
 
     velocityX.current = THREE.MathUtils.damp(
       velocityX.current,
-      targetSpeed,
-      moving ? 10 : 13,
+      moving ? inputX * PLAYER_SPEED : 0,
+      moving ? 10 : 14,
       dt
     );
 
-    group.current.position.x += velocityX.current * dt;
+    player.position.x += velocityX.current * dt;
 
-    // ЗАПРЕЩАЕМ УХОДИТЬ В ГЛУБИНУ
-    group.current.position.z = position[2];
+    // =================================
+    // СТОЛКНОВЕНИЯ С БЛОКАМИ СБОКУ
+    // =================================
 
-    // ПОВОРОТ В СТОРОНУ ДВИЖЕНИЯ
+    const playerBottom =
+      player.position.y - FOOT_OFFSET;
+
+    const playerTop =
+      player.position.y + 2.35;
+
+    for (const [blockX, blockY, size] of BLOCKS) {
+      const blockLeft = blockX - size / 2;
+      const blockRight = blockX + size / 2;
+      const blockBottom = blockY - 0.5;
+      const blockTop = blockY + 0.5;
+
+      const verticalOverlap =
+        playerTop > blockBottom &&
+        playerBottom < blockTop;
+
+      if (!verticalOverlap) continue;
+
+      const crossedFromLeft =
+        oldX + PLAYER_WIDTH <= blockLeft &&
+        player.position.x + PLAYER_WIDTH > blockLeft;
+
+      const crossedFromRight =
+        oldX - PLAYER_WIDTH >= blockRight &&
+        player.position.x - PLAYER_WIDTH < blockRight;
+
+      if (crossedFromLeft) {
+        player.position.x = blockLeft - PLAYER_WIDTH;
+        velocityX.current = 0;
+      }
+
+      if (crossedFromRight) {
+        player.position.x = blockRight + PLAYER_WIDTH;
+        velocityX.current = 0;
+      }
+    }
+
+    // =================================
+    // ПОВОРОТ ПЕРСОНАЖА
+    // =================================
+
     if (moving) {
-      const targetRotation = inputX > 0
-        ? Math.PI / 2
-        : -Math.PI / 2;
+      const targetRotation =
+        inputX > 0 ? Math.PI / 2 : -Math.PI / 2;
 
-      group.current.rotation.y = THREE.MathUtils.damp(
-        group.current.rotation.y,
+      player.rotation.y = THREE.MathUtils.damp(
+        player.rotation.y,
         targetRotation,
         12,
         dt
       );
     }
 
+    // =================================
     // ПРЫЖОК
+    // =================================
+
     if (
       move?.jump &&
       !previousJump.current &&
@@ -80,28 +158,105 @@ export default function Player({
 
     previousJump.current = !!move?.jump;
 
-    // ГРАВИТАЦИЯ
+    // =================================
+    // ВЕРТИКАЛЬНАЯ ФИЗИКА
+    // =================================
+
+    const oldBottom =
+      player.position.y - FOOT_OFFSET;
+
     if (!grounded.current) {
       verticalSpeed.current -= GRAVITY * dt;
 
-      group.current.position.y +=
-        verticalSpeed.current * dt;
+      player.position.y += verticalSpeed.current * dt;
+    }
 
-      if (group.current.position.y <= position[1]) {
-        group.current.position.y = position[1];
-        verticalSpeed.current = 0;
-        grounded.current = true;
+    const newBottom =
+      player.position.y - FOOT_OFFSET;
+
+    let landingHeight = GROUND_TOP;
+
+    // Проверяем приземление на блоки
+    for (const [blockX, blockY, size] of BLOCKS) {
+      const blockLeft = blockX - size / 2;
+      const blockRight = blockX + size / 2;
+      const blockTop = blockY + 0.5;
+
+      const overlapsX =
+        player.position.x + PLAYER_WIDTH > blockLeft &&
+        player.position.x - PLAYER_WIDTH < blockRight;
+
+      const fallingOntoBlock =
+        verticalSpeed.current <= 0 &&
+        oldBottom >= blockTop - 0.12 &&
+        newBottom <= blockTop;
+
+      if (overlapsX && fallingOntoBlock) {
+        landingHeight = Math.max(
+          landingHeight,
+          blockTop
+        );
       }
     }
 
+    // Приземление
+    if (newBottom <= landingHeight) {
+      player.position.y = landingHeight + FOOT_OFFSET;
+      verticalSpeed.current = 0;
+      grounded.current = true;
+    } else {
+      grounded.current = false;
+    }
+
+    // =================================
+    // УДАР ГОЛОВОЙ О БЛОКИ
+    // =================================
+
+    if (verticalSpeed.current > 0) {
+      const oldTop = oldBottom + 2.35;
+      const newTop = newBottom + 2.35;
+
+      for (const [blockX, blockY, size] of BLOCKS) {
+        const blockLeft = blockX - size / 2;
+        const blockRight = blockX + size / 2;
+        const blockBottom = blockY - 0.5;
+
+        const overlapsX =
+          player.position.x + PLAYER_WIDTH > blockLeft &&
+          player.position.x - PLAYER_WIDTH < blockRight;
+
+        if (
+          overlapsX &&
+          oldTop <= blockBottom &&
+          newTop >= blockBottom
+        ) {
+          player.position.y =
+            blockBottom - 2.35 + FOOT_OFFSET;
+
+          verticalSpeed.current = 0;
+          break;
+        }
+      }
+    }
+
+    // =================================
+    // ОГРАНИЧЕНИЕ ГЛУБИНЫ
+    // =================================
+
+    player.position.z = position[2];
+
+    // =================================
     // АНИМАЦИЯ БЕГА
+    // =================================
+
     if (moving && grounded.current) {
       walkTime.current += dt * 13;
     }
 
-    const swing = moving && grounded.current
-      ? Math.sin(walkTime.current) * 0.8
-      : 0;
+    const swing =
+      moving && grounded.current
+        ? Math.sin(walkTime.current) * 0.8
+        : 0;
 
     if (leftArm.current) {
       leftArm.current.rotation.x = swing;
@@ -119,23 +274,29 @@ export default function Player({
       rightLeg.current.rotation.x = swing;
     }
 
-    // НАКЛОН ПРИ БЕГЕ
-    if (body.current) {
-      body.current.rotation.z = moving && grounded.current
-        ? -inputX * 0.08
-        : 0;
+    // Анимация прыжка
+    if (!grounded.current) {
+      if (leftLeg.current) {
+        leftLeg.current.rotation.x = -0.5;
+      }
+
+      if (rightLeg.current) {
+        rightLeg.current.rotation.x = 0.5;
+      }
     }
 
-    // ДЫХАНИЕ
-    const breathing =
-      Math.sin(state.clock.elapsedTime * 3) * 0.025;
-
+    // Наклон при беге
     if (body.current) {
-      body.current.position.y = 0.95 + breathing;
+      body.current.rotation.z =
+        moving && grounded.current ? -inputX * 0.08 : 0;
+
+      body.current.position.y =
+        0.95 + Math.sin(state.clock.elapsedTime * 3) * 0.025;
     }
 
     if (head.current) {
-      head.current.position.y = 1.75 + breathing;
+      head.current.position.y =
+        1.75 + Math.sin(state.clock.elapsedTime * 3) * 0.025;
     }
   });
 
@@ -176,29 +337,18 @@ export default function Player({
 
       {/* ГОЛОВА */}
       <group ref={head} position={[0, 1.75, 0]}>
-
         <mesh>
           <sphereGeometry args={[0.34, 32, 32]} />
           <meshStandardMaterial color="#f0bd86" />
         </mesh>
 
-        {/* ВОЛОСЫ */}
         <mesh position={[0, 0.19, -0.04]}>
           <sphereGeometry
-            args={[
-              0.33,
-              24,
-              16,
-              0,
-              Math.PI * 2,
-              0,
-              Math.PI / 2
-            ]}
+            args={[0.33, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
           />
           <meshStandardMaterial color="#493020" />
         </mesh>
 
-        {/* ГЛАЗА */}
         <mesh position={[-0.12, 0.02, 0.29]}>
           <sphereGeometry args={[0.045, 16, 16]} />
           <meshBasicMaterial color="#17252b" />
@@ -208,10 +358,9 @@ export default function Player({
           <sphereGeometry args={[0.045, 16, 16]} />
           <meshBasicMaterial color="#17252b" />
         </mesh>
-
       </group>
 
-      {/* ЛЕВАЯ РУКА */}
+      {/* РУКИ */}
       <group ref={leftArm} position={[-0.4, 1.15, 0]}>
         <mesh position={[0, -0.24, 0]}>
           <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
@@ -219,7 +368,6 @@ export default function Player({
         </mesh>
       </group>
 
-      {/* ПРАВАЯ РУКА */}
       <group ref={rightArm} position={[0.4, 1.15, 0]}>
         <mesh position={[0, -0.24, 0]}>
           <capsuleGeometry args={[0.11, 0.38, 6, 12]} />
@@ -227,7 +375,7 @@ export default function Player({
         </mesh>
       </group>
 
-      {/* ЛЕВАЯ НОГА */}
+      {/* НОГИ */}
       <group ref={leftLeg} position={[-0.19, 0.48, 0]}>
         <mesh position={[0, -0.18, 0]}>
           <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
@@ -240,7 +388,6 @@ export default function Player({
         </mesh>
       </group>
 
-      {/* ПРАВАЯ НОГА */}
       <group ref={rightLeg} position={[0.19, 0.48, 0]}>
         <mesh position={[0, -0.18, 0]}>
           <capsuleGeometry args={[0.13, 0.3, 6, 12]} />
