@@ -390,7 +390,7 @@ function Path() {
 }
 
 // =====================================
-// ОЗЕРО С ЖИВОЙ ВОДОЙ
+// ОЗЕРО
 // =====================================
 
 function Lake() {
@@ -440,7 +440,7 @@ function Lake() {
 }
 
 // =====================================
-// АНИМИРОВАННЫЙ ВОДОПАД
+// ВОДОПАД
 // =====================================
 
 function Waterfall() {
@@ -621,6 +621,380 @@ function Bridge() {
           <meshStandardMaterial color="#67452d" />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+// =====================================
+// ОЛЕНЬ
+// =====================================
+
+function Deer({ position = [-10, 0, -2] }) {
+  const deer = useRef();
+  const legs = useRef([]);
+  const head = useRef();
+
+  useFrame((state) => {
+    if (!deer.current) return;
+
+    const t = state.clock.elapsedTime;
+
+    deer.current.position.set(
+      position[0] + Math.sin(t * 0.28) * 3,
+      0,
+      position[2] + Math.cos(t * 0.28) * 2
+    );
+
+    deer.current.rotation.y =
+      Math.atan2(
+        Math.cos(t * 0.28) * 0.28 * 3,
+        -Math.sin(t * 0.28) * 0.28 * 2
+      );
+
+    legs.current.forEach((leg, i) => {
+      if (!leg) return;
+
+      leg.rotation.x =
+        Math.sin(t * 5 + i * Math.PI) * 0.35;
+    });
+
+    if (head.current) {
+      head.current.rotation.x =
+        Math.sin(t * 1.5) * 0.08;
+    }
+  });
+
+  return (
+    <group ref={deer} position={position}>
+
+      <mesh position={[0, 1.25, 0]} castShadow>
+        <sphereGeometry args={[0.85, 24, 24]} />
+        <meshStandardMaterial color="#9a6035" roughness={0.9} />
+      </mesh>
+
+      <mesh position={[0, 1.35, 0.48]} castShadow>
+        <sphereGeometry args={[0.48, 20, 20]} />
+        <meshStandardMaterial color="#b77b49" />
+      </mesh>
+
+      <group ref={head} position={[0, 1.65, 0.55]}>
+
+        <mesh
+          position={[0, 0.38, 0.12]}
+          rotation={[-0.35, 0, 0]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.22, 0.32, 0.9, 16]} />
+          <meshStandardMaterial color="#a66a3c" />
+        </mesh>
+
+        <mesh position={[0, 0.88, 0.28]} castShadow>
+          <sphereGeometry args={[0.38, 24, 24]} />
+          <meshStandardMaterial color="#a66a3c" />
+        </mesh>
+
+        <mesh position={[0, 0.76, 0.61]}>
+          <sphereGeometry args={[0.23, 20, 20]} />
+          <meshStandardMaterial color="#d6a06d" />
+        </mesh>
+
+        <mesh position={[0, 0.75, 0.82]}>
+          <sphereGeometry args={[0.09, 12, 12]} />
+          <meshStandardMaterial color="#30231e" />
+        </mesh>
+
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * 0.31, 0.92, 0.48]}
+          >
+            <sphereGeometry args={[0.07, 12, 12]} />
+            <meshStandardMaterial color="#17120e" />
+          </mesh>
+        ))}
+
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * 0.36, 1.12, 0.15]}
+            rotation={[0, 0, side * 0.35]}
+            scale={[0.13, 0.38, 0.1]}
+          >
+            <sphereGeometry args={[1, 16, 16]} />
+            <meshStandardMaterial color="#a66a3c" />
+          </mesh>
+        ))}
+
+        {[-1, 1].map((side) => (
+          <group
+            key={side}
+            position={[side * 0.22, 1.2, 0.12]}
+          >
+            <mesh
+              position={[side * 0.12, 0.32, 0]}
+              rotation={[0, 0, -side * 0.25]}
+            >
+              <cylinderGeometry args={[0.035, 0.065, 0.7, 8]} />
+              <meshStandardMaterial color="#ead7ae" />
+            </mesh>
+
+            <mesh
+              position={[side * 0.32, 0.48, 0]}
+              rotation={[0, 0, -side * 0.9]}
+            >
+              <cylinderGeometry args={[0.015, 0.04, 0.4, 8]} />
+              <meshStandardMaterial color="#ead7ae" />
+            </mesh>
+
+            <mesh
+              position={[side * 0.02, 0.65, 0]}
+              rotation={[0, 0, side * 0.3]}
+            >
+              <cylinderGeometry args={[0.015, 0.035, 0.35, 8]} />
+              <meshStandardMaterial color="#ead7ae" />
+            </mesh>
+          </group>
+        ))}
+
+      </group>
+
+      {[
+        [-0.45, 0.9, -0.48],
+        [0.45, 0.9, -0.48],
+        [-0.45, 0.9, 0.48],
+        [0.45, 0.9, 0.48]
+      ].map((p, i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            legs.current[i] = el;
+          }}
+          position={p}
+        >
+          <mesh position={[0, -0.42, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.065, 0.85, 10]} />
+            <meshStandardMaterial color="#75452d" />
+          </mesh>
+
+          <mesh position={[0, -0.84, 0.04]}>
+            <boxGeometry args={[0.19, 0.13, 0.25]} />
+            <meshStandardMaterial color="#30251f" />
+          </mesh>
+        </group>
+      ))}
+
+      <mesh position={[0, 1.35, -0.82]}>
+        <sphereGeometry args={[0.2, 12, 12]} />
+        <meshStandardMaterial color="#f0e4ca" />
+      </mesh>
+
+    </group>
+  );
+}
+
+// =====================================
+// КРОЛИК
+// =====================================
+
+function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
+  const rabbit = useRef();
+  const ears = useRef([]);
+
+  useFrame((state) => {
+    if (!rabbit.current) return;
+
+    const t = state.clock.elapsedTime * 1.4 + phase;
+    const hop = Math.abs(Math.sin(t * 2.2));
+
+    rabbit.current.position.y = position[1] + hop * 0.65;
+
+    rabbit.current.position.x =
+      position[0] + Math.sin(t * 0.45) * 1.5;
+
+    rabbit.current.position.z =
+      position[2] + Math.cos(t * 0.45) * 1.5;
+
+    rabbit.current.rotation.y =
+      Math.sin(t * 0.45) * 0.7;
+
+    rabbit.current.rotation.x = hop * 0.12;
+
+    ears.current.forEach((ear, i) => {
+      if (!ear) return;
+
+      ear.rotation.z = Math.sin(t * 5 + i) * 0.12;
+    });
+  });
+
+  return (
+    <group ref={rabbit} position={position}>
+
+      <mesh position={[0, 0.45, 0]} castShadow>
+        <sphereGeometry args={[0.42, 20, 20]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+
+      <mesh position={[0, 0.85, 0.28]} castShadow>
+        <sphereGeometry args={[0.3, 20, 20]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+
+      {[-1, 1].map((side, i) => (
+        <group
+          key={side}
+          ref={(el) => {
+            ears.current[i] = el;
+          }}
+          position={[side * 0.14, 1.05, 0.25]}
+        >
+          <mesh
+            position={[0, 0.3, 0]}
+            rotation={[0, 0, side * 0.12]}
+            scale={[0.12, 0.42, 0.09]}
+          >
+            <sphereGeometry args={[1, 16, 16]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+
+          <mesh
+            position={[0, 0.3, 0.075]}
+            scale={[0.065, 0.3, 0.025]}
+          >
+            <sphereGeometry args={[1, 12, 12]} />
+            <meshStandardMaterial color="#e99caa" />
+          </mesh>
+        </group>
+      ))}
+
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * 0.2, 0.9, 0.52]}
+        >
+          <sphereGeometry args={[0.045, 12, 12]} />
+          <meshStandardMaterial color="#17120e" />
+        </mesh>
+      ))}
+
+      <mesh position={[0, 0.78, 0.57]}>
+        <sphereGeometry args={[0.055, 12, 12]} />
+        <meshStandardMaterial color="#ef8caa" />
+      </mesh>
+
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * 0.25, 0.18, 0.3]}
+          scale={[0.18, 0.12, 0.23]}
+        >
+          <sphereGeometry args={[1, 12, 12]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      ))}
+
+      <mesh position={[0, 0.48, -0.4]}>
+        <sphereGeometry args={[0.17, 12, 12]} />
+        <meshStandardMaterial color="#fff2df" />
+      </mesh>
+
+    </group>
+  );
+}
+
+// =====================================
+// СЛИЗЕНЬ-ПРОТИВНИК
+// =====================================
+
+function Slime({ position, phase = 0 }) {
+  const slime = useRef();
+  const eyes = useRef();
+
+  useFrame((state) => {
+    if (!slime.current) return;
+
+    const t = state.clock.elapsedTime * 0.9 + phase;
+
+    const x = Math.sin(t) * 2.4;
+    const z = Math.cos(t * 0.7) * 1.5;
+
+    const jump = Math.abs(Math.sin(t * 3));
+
+    slime.current.position.set(
+      position[0] + x,
+      0.35 + jump * 0.35,
+      position[2] + z
+    );
+
+    slime.current.rotation.y = Math.sin(t) * 0.8;
+
+    slime.current.scale.set(
+      1 + jump * 0.15,
+      1 - jump * 0.2,
+      1 + jump * 0.15
+    );
+
+    if (eyes.current) {
+      eyes.current.scale.y = 1 - jump * 0.15;
+    }
+  });
+
+  return (
+    <group ref={slime} position={position}>
+
+      <mesh position={[0, 0.45, 0]} castShadow>
+        <sphereGeometry args={[0.62, 32, 24]} />
+        <meshPhysicalMaterial
+          color="#35c96c"
+          roughness={0.2}
+          metalness={0.05}
+          clearcoat={1}
+          clearcoatRoughness={0.1}
+          emissive="#087a32"
+          emissiveIntensity={0.18}
+        />
+      </mesh>
+
+      <group ref={eyes} position={[0, 0.55, 0.51]}>
+
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.2, 0.08, 0]}>
+            <mesh>
+              <sphereGeometry args={[0.13, 16, 16]} />
+              <meshStandardMaterial color="#ffffff" />
+            </mesh>
+
+            <mesh position={[0, 0, 0.105]}>
+              <sphereGeometry args={[0.075, 12, 12]} />
+              <meshStandardMaterial color="#14251a" />
+            </mesh>
+
+            <mesh position={[0.025, 0.035, 0.16]}>
+              <sphereGeometry args={[0.025, 8, 8]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+          </group>
+        ))}
+
+      </group>
+
+      <mesh position={[0, 0.3, 0.58]}>
+        <boxGeometry args={[0.18, 0.035, 0.035]} />
+        <meshBasicMaterial color="#174a2a" />
+      </mesh>
+
+      <mesh
+        position={[-0.35, 0.72, 0.35]}
+        rotation={[0, 0, 0.5]}
+        scale={[0.12, 0.3, 0.04]}
+      >
+        <sphereGeometry args={[1, 12, 12]} />
+        <meshBasicMaterial
+          color="#d5ffdf"
+          transparent
+          opacity={0.65}
+        />
+      </mesh>
+
     </group>
   );
 }
@@ -906,7 +1280,7 @@ function World({ move, onCoinCollect }) {
         shadow-camera-bottom={-30}
       />
 
-      {/* ОСТРОВ И ОКРУЖЕНИЕ */}
+      {/* ОСТРОВ */}
 
       <IslandBase />
       <Terrain />
@@ -946,14 +1320,38 @@ function World({ move, onCoinCollect }) {
       {/* КАМНИ */}
 
       <Rock position={[-3, 0.4, 5]} />
-
       <Rock position={[5, 0.4, 4]} scale={1.3} />
-
       <Rock position={[-12, 0.4, 3]} scale={1.5} />
-
       <Rock position={[12, 0.4, -2]} />
-
       <Rock position={[2, 0.4, -12]} scale={1.4} />
+
+      {/* ЖИВОТНЫЕ */}
+
+      <Deer position={[-10, 0, -2]} />
+
+      <Rabbit
+        position={[-4, 0, 6]}
+        phase={0}
+        color="#d5c1a7"
+      />
+
+      <Rabbit
+        position={[7, 0, 5]}
+        phase={2}
+        color="#ffffff"
+      />
+
+      <Rabbit
+        position={[-8, 0, 2]}
+        phase={4}
+        color="#b98c65"
+      />
+
+      {/* ПРОТИВНИКИ */}
+
+      <Slime position={[5, 0, -6]} phase={0} />
+      <Slime position={[-6, 0, -10]} phase={2} />
+      <Slime position={[13, 0, 5]} phase={4} />
 
       {/* ЦВЕТЫ */}
 
@@ -1036,4 +1434,4 @@ export default function GameScene({
       />
     </Canvas>
   );
-                                }
+          }
