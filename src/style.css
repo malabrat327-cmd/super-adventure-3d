@@ -1,376 +1,325 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+import React from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import {
+  Sky,
+  Sparkles,
+  Float
+} from "@react-three/drei";
 
-:root {
-  font-family: 'Rajdhani', sans-serif;
-  color: #f1f8f5;
-  background: #07111d;
-  font-synthesis: none;
+import * as THREE from "three";
+import Player from "./Player.jsx";
+
+// ==================================
+// ОСТРОВ
+// ==================================
+
+function Island() {
+  return (
+    <group position={[0, -1, 0]}>
+
+      {/* Основная скала */}
+      <mesh>
+        <cylinderGeometry args={[8, 6.4, 2.5, 64]} />
+        <meshStandardMaterial
+          color="#594b37"
+          roughness={1}
+        />
+      </mesh>
+
+      {/* Нижний каменный слой */}
+      <mesh position={[0, -1.25, 0]}>
+        <cylinderGeometry args={[6.3, 5.4, 0.7, 64]} />
+        <meshStandardMaterial
+          color="#403b35"
+          roughness={1}
+        />
+      </mesh>
+
+      {/* Верхняя поверхность */}
+      <mesh position={[0, 1.1, 0]}>
+        <cylinderGeometry args={[8, 8, 0.3, 64]} />
+        <meshStandardMaterial
+          color="#579b43"
+          roughness={1}
+        />
+      </mesh>
+
+      {/* Небольшие участки травы */}
+      <mesh position={[0, 1.27, 0]}>
+        <cylinderGeometry args={[7.85, 7.85, 0.05, 64]} />
+        <meshStandardMaterial
+          color="#70b84e"
+          roughness={1}
+        />
+      </mesh>
+
+    </group>
+  );
 }
 
-* {
-  box-sizing: border-box;
+// ==================================
+// ДЕРЕВЬЯ
+// ==================================
+
+function Tree({ position, scale = 1 }) {
+  return (
+    <group position={position} scale={scale}>
+
+      {/* Ствол */}
+      <mesh position={[0, 0.8, 0]}>
+        <cylinderGeometry args={[0.13, 0.22, 1.6, 10]} />
+        <meshStandardMaterial color="#68432a" />
+      </mesh>
+
+      {/* Нижняя крона */}
+      <mesh position={[0, 1.8, 0]}>
+        <coneGeometry args={[0.95, 1.8, 8]} />
+        <meshStandardMaterial
+          color="#246c38"
+          roughness={1}
+        />
+      </mesh>
+
+      {/* Средняя крона */}
+      <mesh position={[0, 2.5, 0]}>
+        <coneGeometry args={[0.72, 1.5, 8]} />
+        <meshStandardMaterial
+          color="#348747"
+          roughness={1}
+        />
+      </mesh>
+
+      {/* Верхушка */}
+      <mesh position={[0, 3.15, 0]}>
+        <coneGeometry args={[0.48, 1.2, 8]} />
+        <meshStandardMaterial
+          color="#55a84f"
+          roughness={1}
+        />
+      </mesh>
+
+    </group>
+  );
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 50% 45%, #102d2c 0%, #091923 45%, #07111d 80%);
+// ==================================
+// КАМНИ
+// ==================================
+
+function Rock({ position, scale = 1 }) {
+  return (
+    <mesh
+      position={position}
+      scale={scale}
+      rotation={[0.2, 0.5, 0.1]}
+    >
+      <dodecahedronGeometry args={[0.55, 1]} />
+      <meshStandardMaterial
+        color="#858b80"
+        roughness={0.95}
+      />
+    </mesh>
+  );
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+// ==================================
+// МОНЕТА
+// ==================================
+
+function Coin({ position, index }) {
+  return (
+    <Float
+      speed={2}
+      rotationIntensity={0.3}
+      floatIntensity={0.25}
+    >
+      <group position={position}>
+
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.28, 0.28, 0.1, 32]} />
+          <meshStandardMaterial
+            color="#ffd447"
+            metalness={0.85}
+            roughness={0.2}
+            emissive="#8b5700"
+            emissiveIntensity={0.25}
+          />
+        </mesh>
+
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.19, 0.035, 8, 32]} />
+          <meshStandardMaterial
+            color="#fff2a0"
+            metalness={0.8}
+            roughness={0.2}
+          />
+        </mesh>
+
+        <pointLight
+          color="#ffd447"
+          intensity={0.5}
+          distance={2}
+        />
+
+      </group>
+    </Float>
+  );
 }
 
-.app {
-  width: 100%;
-  max-width: 900px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 18px 20px 105px;
-  position: relative;
-  overflow: hidden;
+// ==================================
+// ВОДОПАД
+// ==================================
+
+function Waterfall() {
+  const water = React.useRef();
+
+  useFrame((state) => {
+    if (water.current) {
+      water.current.material.opacity =
+        0.55 + Math.sin(state.clock.elapsedTime * 2) * 0.08;
+    }
+  });
+
+  return (
+    <group position={[0, 0, -7.7]}>
+
+      <mesh position={[0, -0.1, 0]}>
+        <boxGeometry args={[2.2, 2.4, 0.15]} />
+        <meshStandardMaterial
+          color="#5c9dba"
+          transparent
+          opacity={0.35}
+          roughness={0.2}
+        />
+      </mesh>
+
+      <mesh
+        ref={water}
+        position={[0, -0.1, 0.1]}
+      >
+        <planeGeometry args={[1.8, 2.3, 12, 20]} />
+        <meshStandardMaterial
+          color="#72dcff"
+          transparent
+          opacity={0.6}
+          roughness={0.15}
+          side={THREE.DoubleSide}
+          emissive="#167ca4"
+          emissiveIntensity={0.35}
+        />
+      </mesh>
+
+      <pointLight
+        position={[0, 0, 1]}
+        color="#42caff"
+        intensity={1.5}
+        distance={5}
+      />
+
+    </group>
+  );
 }
 
-.top-bar {
-  height: 55px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  z-index: 5;
+// ==================================
+// МИР
+// ==================================
+
+function World() {
+  return (
+    <>
+
+      {/* Небо */}
+      <Sky
+        distance={450000}
+        sunPosition={[10, 15, 8]}
+        inclination={0.5}
+        azimuth={0.25}
+        rayleigh={1.5}
+        turbidity={8}
+      />
+
+      {/* Освещение */}
+      <ambientLight intensity={1.1} />
+
+      <hemisphereLight
+        skyColor="#b8e7ff"
+        groundColor="#49613c"
+        intensity={1}
+      />
+
+      <directionalLight
+        position={[10, 15, 10]}
+        intensity={2.2}
+      />
+
+      <pointLight
+        position={[-5, 5, 3]}
+        color="#9affb9"
+        intensity={1.2}
+        distance={15}
+      />
+
+      {/* Остров */}
+      <Island />
+
+      {/* Главный герой */}
+      <Player position={[0, 0.25, 2.5]} />
+
+      {/* Деревья */}
+      <Tree position={[-3, 0.1, -2]} scale={1.2} />
+      <Tree position={[3, 0.1, -2.5]} scale={1.1} />
+      <Tree position={[-4, 0.1, 1]} scale={0.8} />
+      <Tree position={[4, 0.1, 1]} scale={1} />
+      <Tree position={[0, 0.1, -4]} scale={1.3} />
+
+      {/* Камни */}
+      <Rock position={[-2, 0.45, 2]} scale={1.2} />
+      <Rock position={[2.8, 0.45, 1.8]} scale={0.8} />
+      <Rock position={[0, 0.45, -3]} scale={1.4} />
+
+      {/* Монеты */}
+      <Coin position={[-1, 2.3, 1]} index={1} />
+      <Coin position={[0, 2.8, 1]} index={2} />
+      <Coin position={[1, 2.3, 1]} index={3} />
+
+      {/* Водопад */}
+      <Waterfall />
+
+      {/* Волшебные частицы */}
+      <Sparkles
+        count={100}
+        scale={[17, 8, 17]}
+        size={2}
+        speed={0.25}
+        color="#fff2b5"
+        opacity={0.8}
+      />
+
+    </>
+  );
 }
 
-.game-logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 15px;
-  letter-spacing: 1px;
-}
+// ==================================
+// ГЛАВНАЯ 3D-СЦЕНА
+// ==================================
 
-.game-logo svg {
-  color: #83ffc1;
-}
+export default function GameScene() {
+  return (
+    <Canvas
+      dpr={[1, 1.5]}
+      camera={{
+        position: [11, 9, 14],
+        fov: 42
+      }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance"
+      }}
+    >
+      <color attach="background" args={["#8bc9ed"]} />
 
-.coin-counter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #ffd66e;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 17px;
-}
+      <World />
 
-.main-menu {
-  min-height: calc(100vh - 190px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-}
-
-.menu-content {
-  width: 100%;
-  max-width: 550px;
-}
-
-.hero-orb {
-  width: 210px;
-  height: 210px;
-  margin: 15px auto 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 35% 30%, #b2ffcb, #26b978 30%, #075b50 65%, #071b28 100%);
-  box-shadow:
-    0 0 45px #28d99555,
-    inset -15px -20px 35px #041b25;
-  animation: orbFloat 4s ease-in-out infinite;
-}
-
-.orb-core {
-  width: 125px;
-  height: 125px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #e1ffe9;
-  border: 1px solid #b1ffcf88;
-  box-shadow: 0 0 35px #a4ffcf88;
-}
-
-.game-subtitle {
-  color: #80eeb7;
-  font-family: 'Orbitron', sans-serif;
-  letter-spacing: 5px;
-  font-size: 12px;
-}
-
-.main-menu h1 {
-  font-family: 'Orbitron', sans-serif;
-  font-size: clamp(30px, 8vw, 52px);
-  line-height: 1.25;
-  margin: 15px 0;
-  text-shadow: 0 0 25px #65e6aa55;
-}
-
-.main-menu h1 span {
-  display: block;
-  color: #83f5b5;
-}
-
-.menu-description {
-  color: #a5b9b9;
-  font-size: 18px;
-  max-width: 390px;
-  margin: 20px auto 30px;
-}
-
-.primary-button {
-  min-height: 58px;
-  width: 100%;
-  max-width: 420px;
-  border: 1px solid #7bf3b4;
-  border-radius: 15px;
-  background: linear-gradient(110deg, #116c54, #15976c);
-  color: #ffffff;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 20px auto;
-  box-shadow: 0 8px 30px #12b77a33;
-  transition: transform .2s, box-shadow .2s;
-}
-
-.primary-button:active {
-  transform: scale(.97);
-  box-shadow: 0 0 25px #48f4ad77;
-}
-
-.menu-level {
-  margin: 25px auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  color: #91aaa8;
-  letter-spacing: 2px;
-}
-
-.menu-level strong {
-  color: #86ffbb;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 22px;
-}
-
-.world-screen {
-  width: 100%;
-  padding-top: 20px;
-  text-align: center;
-}
-
-.world-heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  margin: 10px 0 25px;
-}
-
-.world-heading > div {
-  text-align: left;
-}
-
-.world-heading span {
-  color: #80eeb7;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 11px;
-  letter-spacing: 4px;
-}
-
-.world-heading h2 {
-  font-family: 'Orbitron', sans-serif;
-  font-size: clamp(18px, 5vw, 28px);
-  margin: 7px 0;
-}
-
-.back-button {
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid #62d9aa66;
-  border-radius: 17px;
-  color: #ffffff;
-  background: #0d2728;
-}
-
-.game-scene {
-  width: 100%;
-  height: clamp(350px, 65vh, 650px);
-  min-height: 350px;
-  overflow: hidden;
-  position: relative;
-  border: 1px solid #64e7ae88;
-  border-radius: 28px;
-  background: #102b31;
-  box-shadow: 0 0 40px #20b77b22;
-}
-
-.game-scene canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-  touch-action: none;
-}
-
-.world-info {
-  width: fit-content;
-  max-width: 100%;
-  margin: 22px auto;
-  padding: 16px 20px;
-  display: flex;
-  justify-content: center;
-  gap: clamp(15px, 5vw, 35px);
-  background: #0b1c25;
-  border: 1px solid #4e9b8060;
-  border-radius: 22px;
-}
-
-.world-info div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.world-info span {
-  color: #8ca5a4;
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-
-.world-info strong {
-  color: #83f5b5;
-  font-family: 'Orbitron', sans-serif;
-  font-size: 15px;
-}
-
-.world-button {
-  margin: 20px auto;
-}
-
-.bottom-navigation {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  min-height: 78px;
-  padding: 10px 5px calc(10px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  background: #081521ee;
-  border-top: 1px solid #3c826b66;
-  backdrop-filter: blur(18px);
-}
-
-.bottom-navigation button {
-  flex: 1;
-  max-width: 120px;
-  border: none;
-  background: transparent;
-  color: #82999b;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  font-size: 11px;
-  letter-spacing: 1px;
-  padding: 5px 0;
-}
-
-.bottom-navigation button.active {
-  color: #83f5b5;
-}
-
-.bottom-navigation button.active svg {
-  filter: drop-shadow(0 0 7px #5bffae);
-}
-
-.placeholder-screen {
-  min-height: 65vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  color: #83f5b5;
-}
-
-.placeholder-screen h2 {
-  font-family: 'Orbitron', sans-serif;
-}
-
-.placeholder-screen p {
-  color: #a5b9b9;
-}
-
-@keyframes orbFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
-@media (max-width: 480px) {
-  .app {
-    padding: 12px 15px 105px;
-  }
-
-  .game-logo {
-    font-size: 12px;
-  }
-
-  .coin-counter {
-    font-size: 14px;
-  }
-
-  .game-scene {
-    height: 58vh;
-    min-height: 350px;
-    border-radius: 24px;
-  }
-
-  .world-heading {
-    margin-bottom: 20px;
-  }
-
-  .world-info {
-    gap: 18px;
-    padding: 14px 15px;
-  }
-
-  .world-info strong {
-    font-size: 13px;
-  }
-
-  .bottom-navigation button {
-    font-size: 10px;
-  }
-}
+    </Canvas>
+  );
+                                }
