@@ -9,7 +9,6 @@ import {
 } from "@react-three/drei";
 
 import * as THREE from "three";
-
 import Player from "./Player.jsx";
 
 // =====================================
@@ -34,6 +33,15 @@ function Terrain() {
         Math.cos(z * 0.3) * 0.3 +
         Math.sin((x + z) * 0.2) * 0.25;
 
+      // Ровная безопасная площадка около старта
+      const flatArea = 1 - THREE.MathUtils.smoothstep(
+        distance,
+        3,
+        7
+      );
+
+      height *= 1 - flatArea;
+
       const edge = THREE.MathUtils.smoothstep(
         distance,
         20,
@@ -51,11 +59,7 @@ function Terrain() {
   }, []);
 
   return (
-    <mesh
-      geometry={geometry}
-      receiveShadow
-      position={[0, 0, 0]}
-    >
+    <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial
         color="#4b9144"
         roughness={1}
@@ -110,11 +114,7 @@ function Tree({ position, scale = 1 }) {
 
   return (
     <group position={position} scale={scale}>
-
-      <mesh
-        castShadow
-        position={[0, 0.9, 0]}
-      >
+      <mesh castShadow position={[0, 0.9, 0]}>
         <cylinderGeometry args={[0.18, 0.32, 1.8, 12]} />
         <meshStandardMaterial color="#68432b" />
       </mesh>
@@ -127,16 +127,11 @@ function Tree({ position, scale = 1 }) {
         >
           <sphereGeometry args={[leaf[3], 24, 24]} />
           <meshStandardMaterial
-            color={
-              index % 2 === 0
-                ? "#287c3d"
-                : "#49a84b"
-            }
+            color={index % 2 === 0 ? "#287c3d" : "#49a84b"}
             roughness={1}
           />
         </mesh>
       ))}
-
     </group>
   );
 }
@@ -211,11 +206,7 @@ function Path() {
   );
 
   return (
-    <mesh
-      geometry={geometry}
-      receiveShadow
-      position={[0, 0, 0]}
-    >
+    <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial
         color="#c4a276"
         roughness={1}
@@ -240,10 +231,7 @@ function Lake() {
 
   return (
     <group position={[10, 0.08, -9]}>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[1.5, 1, 1]}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[1.5, 1, 1]}>
         <circleGeometry args={[4.5, 64]} />
         <meshStandardMaterial color="#375f39" />
       </mesh>
@@ -281,7 +269,6 @@ function Lake() {
 function Bridge() {
   return (
     <group position={[-9, 0.1, 3]} rotation={[0, 0.2, 0]}>
-
       {Array.from({ length: 9 }).map((_, i) => (
         <mesh
           key={i}
@@ -302,7 +289,6 @@ function Bridge() {
           <meshStandardMaterial color="#67452d" />
         </mesh>
       ))}
-
     </group>
   );
 }
@@ -329,7 +315,6 @@ function Coin({ position, index }) {
     <Float speed={2} floatIntensity={0.2}>
       <mesh ref={ref} position={position} castShadow>
         <cylinderGeometry args={[0.3, 0.3, 0.1, 32]} />
-
         <meshStandardMaterial
           color="#ffd447"
           metalness={0.85}
@@ -364,7 +349,6 @@ function Crystal({ position }) {
     <Float speed={1.5} floatIntensity={0.2}>
       <mesh ref={ref} position={position} castShadow>
         <octahedronGeometry args={[0.55, 0]} />
-
         <meshPhysicalMaterial
           color="#65eaff"
           metalness={0.3}
@@ -380,39 +364,47 @@ function Crystal({ position }) {
 }
 
 // =====================================
-// КАМЕРА
+// КАМЕРА — СЛЕЖЕНИЕ ЗА ПЕРСОНАЖЕМ
 // =====================================
 
 function FollowCamera() {
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
 
   const target = useRef(new THREE.Vector3());
   const look = useRef(new THREE.Vector3());
+  const playerPosition = useRef(new THREE.Vector3());
 
   useFrame((state, delta) => {
-    const player = state.scene.getObjectByName(
-      "adventure-player"
-    );
+    const container = scene.getObjectByName("adventure-player");
 
-    if (!player) return;
+    if (!container || !container.children.length) return;
 
+    // Получаем настоящую модель персонажа
+    const player = container.children[0];
+
+    player.getWorldPosition(playerPosition.current);
+
+    const p = playerPosition.current;
     const dt = Math.min(delta, 0.05);
 
+    // Камера находится позади и выше героя
     target.current.set(
-      player.position.x + 10,
-      player.position.y + 9,
-      player.position.z + 12
+      p.x + 9,
+      p.y + 7,
+      p.z + 11
     );
 
+    // Плавное следование камеры
     camera.position.lerp(
       target.current,
-      1 - Math.exp(-3 * dt)
+      1 - Math.exp(-4 * dt)
     );
 
+    // Камера смотрит на персонажа
     look.current.set(
-      player.position.x,
-      player.position.y + 1,
-      player.position.z
+      p.x,
+      p.y + 1.2,
+      p.z
     );
 
     camera.lookAt(look.current);
@@ -479,7 +471,7 @@ function World({ move }) {
       <Lake />
       <Bridge />
 
-      {/* ГЕРОЙ */}
+      {/* ИГРОК */}
       <group name="adventure-player">
         <Player
           position={[0, 0.25, 2.5]}
@@ -570,7 +562,7 @@ export default function GameScene({ move }) {
       shadows
       dpr={[1, 1.5]}
       camera={{
-        position: [11, 9, 14],
+        position: [9, 7, 11],
         fov: 45
       }}
       gl={{
