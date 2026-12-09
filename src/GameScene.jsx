@@ -17,18 +17,12 @@ function Island() {
     <group position={[0, -1, 0]}>
       <mesh receiveShadow castShadow>
         <cylinderGeometry args={[8, 6.5, 2.5, 64, 1]} />
-        <meshStandardMaterial
-          color="#355d32"
-          roughness={1}
-        />
+        <meshStandardMaterial color="#355d32" roughness={1} />
       </mesh>
 
       <mesh position={[0, 1.1, 0]} receiveShadow>
         <cylinderGeometry args={[8, 8, 0.3, 64]} />
-        <meshStandardMaterial
-          color="#65a94c"
-          roughness={0.95}
-        />
+        <meshStandardMaterial color="#65a94c" roughness={0.95} />
       </mesh>
 
       <mesh position={[0, -0.8, 0]}>
@@ -55,10 +49,7 @@ function Tree({ position, scale = 1 }) {
 
       <mesh castShadow position={[0, 2, 0]}>
         <sphereGeometry args={[1, 24, 24]} />
-        <meshStandardMaterial
-          color="#287c3d"
-          roughness={1}
-        />
+        <meshStandardMaterial color="#287c3d" roughness={1} />
       </mesh>
 
       <mesh castShadow position={[0.3, 2.3, 0.1]}>
@@ -84,10 +75,7 @@ function Rock({ position, scale = 1 }) {
       castShadow
     >
       <dodecahedronGeometry args={[0.6, 1]} />
-      <meshStandardMaterial
-        color="#858b80"
-        roughness={0.95}
-      />
+      <meshStandardMaterial color="#858b80" roughness={0.95} />
     </mesh>
   );
 }
@@ -99,8 +87,7 @@ function Coin({ position, index }) {
   useFrame((state) => {
     if (!ref.current) return;
 
-    ref.current.rotation.y =
-      state.clock.elapsedTime * 2;
+    ref.current.rotation.y = state.clock.elapsedTime * 2;
 
     ref.current.position.y =
       position[1] +
@@ -109,11 +96,7 @@ function Coin({ position, index }) {
 
   return (
     <Float speed={2} floatIntensity={0.3}>
-      <mesh
-        ref={ref}
-        position={position}
-        castShadow
-      >
+      <mesh ref={ref} position={position} castShadow>
         <cylinderGeometry args={[0.32, 0.32, 0.1, 32]} />
 
         <meshStandardMaterial
@@ -157,7 +140,7 @@ function Waterfall() {
 }
 
 // ИГРОВОЙ МИР
-function World() {
+function World({ move }) {
   return (
     <>
       <Sky
@@ -183,11 +166,13 @@ function World() {
         intensity={0.7}
       />
 
-      {/* ОСТРОВ */}
       <Island />
 
-      {/* НАШ ГЛАВНЫЙ ГЕРОЙ */}
-      <Player position={[0, 0.25, 2.5]} />
+      {/* ГЕРОЙ С УПРАВЛЕНИЕМ */}
+      <Player
+        position={[0, 0.25, 2.5]}
+        move={move}
+      />
 
       {/* ДЕРЕВЬЯ */}
       <Tree position={[-3, 0.1, -2]} scale={1.2} />
@@ -206,10 +191,8 @@ function World() {
       <Coin position={[0, 2.8, 1]} index={2} />
       <Coin position={[1, 2.3, 1]} index={3} />
 
-      {/* ВОДОПАД */}
       <Waterfall />
 
-      {/* МАГИЧЕСКИЕ ЧАСТИЦЫ */}
       <Sparkles
         count={100}
         scale={[18, 8, 18]}
@@ -218,7 +201,6 @@ function World() {
         color="#fff2b5"
       />
 
-      {/* ТЕНИ */}
       <ContactShadows
         position={[0, 0.15, 0]}
         opacity={0.45}
@@ -233,7 +215,7 @@ function World() {
 }
 
 // ГЛАВНАЯ 3D-СЦЕНА
-export default function GameScene() {
+export default function GameScene({ move }) {
   return (
     <Canvas
       shadows
@@ -247,7 +229,7 @@ export default function GameScene() {
         powerPreference: "high-performance"
       }}
     >
-      <World />
+      <World move={move} />
     </Canvas>
   );
 }
