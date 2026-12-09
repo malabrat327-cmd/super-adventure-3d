@@ -18,9 +18,7 @@ import * as THREE from "three";
 
 import Player from "./Player.jsx";
 
-// =====================================
-// ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ
-// =====================================
+const WORLD_RADIUS = 70;
 
 function randomValue(seed) {
   const value = Math.sin(seed * 127.1) * 43758.5453;
@@ -28,12 +26,18 @@ function randomValue(seed) {
 }
 
 // =====================================
-// ЛАНДШАФТ
+// БОЛЬШОЙ ЛАНДШАФТ
 // =====================================
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const geo = new THREE.CircleGeometry(25, 128);
+    const geo = new THREE.PlaneGeometry(
+      140,
+      140,
+      180,
+      180
+    );
+
     geo.rotateX(-Math.PI / 2);
 
     const position = geo.attributes.position;
@@ -41,79 +45,112 @@ function Terrain() {
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i);
       const z = position.getZ(i);
+
       const distance = Math.sqrt(x * x + z * z);
 
       let height =
-        Math.sin(x * 0.35) * 0.35 +
-        Math.cos(z * 0.3) * 0.3 +
-        Math.sin((x + z) * 0.2) * 0.25;
+        Math.sin(x * 0.09) * 1.2 +
+        Math.cos(z * 0.11) * 1.1 +
+        Math.sin((x + z) * 0.07) * 0.8 +
+        Math.cos((x - z) * 0.13) * 0.45;
 
-      const flatArea = 1 - THREE.MathUtils.smoothstep(distance, 3, 7);
+      // РОВНАЯ СТАРТОВАЯ ПОЛЯНА
+      const flatArea =
+        1 - THREE.MathUtils.smoothstep(distance, 5, 17);
+
       height *= 1 - flatArea;
 
-      const edge = THREE.MathUtils.smoothstep(distance, 20, 25);
-      height -= edge * 3;
+      // БОЛЬШИЕ ХОЛМЫ
+      const hill1 =
+        Math.exp(
+          -((x - 35) ** 2 + (z + 30) ** 2) / 180
+        ) * 8;
+
+      const hill2 =
+        Math.exp(
+          -((x + 38) ** 2 + (z - 32) ** 2) / 220
+        ) * 10;
+
+      const hill3 =
+        Math.exp(
+          -((x - 5) ** 2 + (z - 48) ** 2) / 160
+        ) * 6;
+
+      height += hill1 + hill2 + hill3;
+
+      // КРАЯ МИРА
+      const edge = THREE.MathUtils.smoothstep(
+        distance,
+        60,
+        70
+      );
+
+      height -= edge * 9;
 
       position.setY(i, height);
     }
 
     geo.computeVertexNormals();
+
     return geo;
   }, []);
 
   return (
     <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color="#4d9847" roughness={1} />
+      <meshStandardMaterial
+        color="#548f43"
+        roughness={1}
+      />
     </mesh>
   );
 }
 
 // =====================================
-// ОСНОВА ОСТРОВА
+// ОСНОВА МИРА
 // =====================================
 
 function IslandBase() {
   return (
-    <group position={[0, -2, 0]}>
+    <group position={[0, -5, 0]}>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[25, 20, 4, 128]} />
-        <meshStandardMaterial color="#62442f" roughness={1} />
+        <cylinderGeometry args={[70, 66, 9, 160]} />
+        <meshStandardMaterial
+          color="#59432e"
+          roughness={1}
+        />
       </mesh>
 
-      <mesh position={[0, 2.05, 0]} receiveShadow>
-        <cylinderGeometry args={[25, 25, 0.25, 128]} />
-        <meshStandardMaterial color="#4b9144" roughness={1} />
-      </mesh>
-
-      <mesh position={[0, 1.3, 0]}>
-        <cylinderGeometry args={[23, 20, 1, 128]} />
-        <meshStandardMaterial color="#79563a" />
+      <mesh position={[0, 4.55, 0]} receiveShadow>
+        <cylinderGeometry args={[70, 70, 0.25, 160]} />
+        <meshStandardMaterial
+          color="#477d3d"
+          roughness={1}
+        />
       </mesh>
     </group>
   );
 }
 
 // =====================================
-// ДЕРЕВЬЯ
+// ДЕРЕВО
 // =====================================
 
 function Tree({ position, scale = 1, seed = 1 }) {
   const crown = useRef();
 
   const leaves = useMemo(() => {
-    const result = [];
+    return Array.from({ length: 22 }).map((_, i) => {
+      const angle =
+        randomValue(seed + i * 3) * Math.PI * 2;
 
-    for (let i = 0; i < 18; i++) {
-      const angle = randomValue(seed + i * 3) * Math.PI * 2;
-      const radius = 0.35 + randomValue(seed + i * 7) * 0.85;
-      const height = 2.5 + randomValue(seed + i * 11) * 1.5;
-      const size = 0.48 + randomValue(seed + i * 13) * 0.35;
+      const radius =
+        0.35 + randomValue(seed + i * 7) * 1.1;
 
-      result.push({
+      return {
         x: Math.cos(angle) * radius,
-        y: height,
+        y: 2.3 + randomValue(seed + i * 11) * 1.8,
         z: Math.sin(angle) * radius,
-        size,
+        size: 0.45 + randomValue(seed + i * 13) * 0.45,
         color: [
           "#176b35",
           "#238a3f",
@@ -121,53 +158,27 @@ function Tree({ position, scale = 1, seed = 1 }) {
           "#47ad52",
           "#287d36"
         ][i % 5]
-      });
-    }
-
-    return result;
+      };
+    });
   }, [seed]);
 
   useFrame((state) => {
     if (!crown.current) return;
 
-    const time = state.clock.elapsedTime;
+    const t = state.clock.elapsedTime;
 
     crown.current.rotation.z =
-      Math.sin(time * 0.6 + seed) * 0.025;
+      Math.sin(t * 0.6 + seed) * 0.025;
 
     crown.current.rotation.x =
-      Math.cos(time * 0.45 + seed) * 0.018;
+      Math.cos(t * 0.45 + seed) * 0.018;
   });
 
   return (
     <group position={position} scale={scale}>
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const angle = (i / 6) * Math.PI * 2;
-
-        return (
-          <mesh
-            key={i}
-            position={[
-              Math.cos(angle) * 0.25,
-              0.18,
-              Math.sin(angle) * 0.25
-            ]}
-            rotation={[
-              Math.cos(angle) * 0.35,
-              0,
-              Math.sin(angle) * 0.35
-            ]}
-            castShadow
-          >
-            <cylinderGeometry args={[0.09, 0.2, 0.8, 7]} />
-            <meshStandardMaterial color="#704326" />
-          </mesh>
-        );
-      })}
-
-      <mesh castShadow position={[0, 1.25, 0]}>
-        <cylinderGeometry args={[0.22, 0.38, 2.5, 12]} />
-        <meshStandardMaterial color="#704326" roughness={1} />
+      <mesh position={[0, 1.35, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.42, 2.7, 12]} />
+        <meshStandardMaterial color="#704326" />
       </mesh>
 
       {[0, 1, 2, 3].map((i) => {
@@ -176,32 +187,32 @@ function Tree({ position, scale = 1, seed = 1 }) {
         return (
           <mesh
             key={i}
-            castShadow
             position={[
               Math.cos(angle) * 0.35,
-              2.1,
+              2.3,
               Math.sin(angle) * 0.35
             ]}
             rotation={[
-              Math.cos(angle) * 0.55,
+              Math.cos(angle) * 0.5,
               0,
-              Math.sin(angle) * 0.55
+              Math.sin(angle) * 0.5
             ]}
+            castShadow
           >
-            <cylinderGeometry args={[0.07, 0.13, 1.15, 8]} />
+            <cylinderGeometry args={[0.07, 0.13, 1.2, 8]} />
             <meshStandardMaterial color="#704326" />
           </mesh>
         );
       })}
 
       <group ref={crown}>
-        <mesh position={[0, 2.8, 0]} castShadow>
-          <sphereGeometry args={[1.25, 24, 24]} />
+        <mesh position={[0, 3, 0]} castShadow>
+          <sphereGeometry args={[1.35, 24, 24]} />
           <meshStandardMaterial color="#176b35" roughness={0.95} />
         </mesh>
 
-        <mesh position={[0, 3.45, 0]} castShadow>
-          <sphereGeometry args={[1.05, 24, 24]} />
+        <mesh position={[0, 3.8, 0]} castShadow>
+          <sphereGeometry args={[1.1, 24, 24]} />
           <meshStandardMaterial color="#27883e" roughness={0.95} />
         </mesh>
 
@@ -213,11 +224,65 @@ function Tree({ position, scale = 1, seed = 1 }) {
             castShadow
           >
             <icosahedronGeometry args={[1, 1]} />
-            <meshStandardMaterial color={leaf.color} roughness={0.9} />
+            <meshStandardMaterial
+              color={leaf.color}
+              roughness={0.9}
+            />
           </mesh>
         ))}
       </group>
     </group>
+  );
+}
+
+// =====================================
+// ГУСТОЙ ЛЕС
+// =====================================
+
+function Forest() {
+  const trees = useMemo(() => {
+    const result = [];
+
+    for (let i = 0; i < 150; i++) {
+      const angle =
+        randomValue(i + 300) * Math.PI * 2;
+
+      const radius =
+        15 + randomValue(i + 500) * 49;
+
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+
+      // ОСТАВЛЯЕМ СТАРТОВУЮ ПОЛЯНУ СВОБОДНОЙ
+      if (Math.sqrt(x * x + z * z) < 17) continue;
+
+      // ОСТАВЛЯЕМ МЕСТО ДЛЯ ОЗЕРА
+      if (
+        Math.abs(x - 24) < 10 &&
+        Math.abs(z + 22) < 10
+      ) continue;
+
+      result.push({
+        position: [x, 0, z],
+        scale: 0.8 + randomValue(i + 700) * 0.65,
+        seed: i + 10
+      });
+    }
+
+    return result;
+  }, []);
+
+  return (
+    <>
+      {trees.map((tree, index) => (
+        <Tree
+          key={index}
+          position={tree.position}
+          scale={tree.scale}
+          seed={tree.seed}
+        />
+      ))}
+    </>
   );
 }
 
@@ -227,22 +292,35 @@ function Tree({ position, scale = 1, seed = 1 }) {
 
 function GrassField() {
   const mesh = useRef();
-  const count = 650;
+
+  const count = 2800;
 
   const geometry = useMemo(() => {
-    const geo = new THREE.ConeGeometry(0.055, 0.42, 4);
+    const geo = new THREE.ConeGeometry(
+      0.055,
+      0.42,
+      4
+    );
+
     geo.translate(0, 0.2, 0);
+
     return geo;
   }, []);
 
-  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const dummy = useMemo(
+    () => new THREE.Object3D(),
+    []
+  );
 
   useEffect(() => {
     if (!mesh.current) return;
 
     for (let i = 0; i < count; i++) {
-      const angle = randomValue(i + 10) * Math.PI * 2;
-      const radius = Math.sqrt(randomValue(i + 100)) * 21;
+      const angle =
+        randomValue(i + 10) * Math.PI * 2;
+
+      const radius =
+        Math.sqrt(randomValue(i + 100)) * 64;
 
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
@@ -255,9 +333,11 @@ function GrassField() {
         (randomValue(i + 300) - 0.5) * 0.5
       );
 
-      const size = 0.55 + randomValue(i + 400) * 0.8;
+      const size =
+        0.55 + randomValue(i + 400) * 0.8;
 
       dummy.scale.set(size, size, size);
+
       dummy.updateMatrix();
 
       mesh.current.setMatrixAt(i, dummy.matrix);
@@ -270,9 +350,11 @@ function GrassField() {
     <instancedMesh
       ref={mesh}
       args={[geometry, undefined, count]}
-      castShadow
     >
-      <meshStandardMaterial color="#65a947" roughness={1} />
+      <meshStandardMaterial
+        color="#65a947"
+        roughness={1}
+      />
     </instancedMesh>
   );
 }
@@ -288,7 +370,9 @@ function Flower({ position, color = "#ffdc67" }) {
     if (!flower.current) return;
 
     flower.current.rotation.z =
-      Math.sin(state.clock.elapsedTime * 1.5 + position[0]) * 0.08;
+      Math.sin(
+        state.clock.elapsedTime * 1.5 + position[0]
+      ) * 0.08;
   });
 
   return (
@@ -312,7 +396,7 @@ function Flower({ position, color = "#ffdc67" }) {
             scale={[0.11, 0.07, 0.16]}
           >
             <sphereGeometry args={[1, 12, 12]} />
-            <meshStandardMaterial color={color} roughness={0.7} />
+            <meshStandardMaterial color={color} />
           </mesh>
         );
       })}
@@ -366,31 +450,76 @@ function Hill({ position, scale = 1 }) {
 }
 
 // =====================================
-// ДОРОЖКА
+// ДАЛЬНИЕ ГОРЫ
 // =====================================
 
-function Path() {
-  const points = [
-    new THREE.Vector3(0, 0.08, 5),
-    new THREE.Vector3(2, 0.08, 2),
-    new THREE.Vector3(4, 0.08, -1),
-    new THREE.Vector3(2, 0.08, -5),
-    new THREE.Vector3(-2, 0.08, -8),
-    new THREE.Vector3(-5, 0.08, -11)
-  ];
+function Mountains() {
+  const mountains = useMemo(() => {
+    return Array.from({ length: 22 }).map((_, i) => {
+      const angle = (i / 22) * Math.PI * 2;
 
-  const curve = new THREE.CatmullRomCurve3(points);
-  const geometry = new THREE.TubeGeometry(curve, 100, 1.15, 12, false);
+      const radius = 65 + randomValue(i + 900) * 9;
+
+      return {
+        x: Math.cos(angle) * radius,
+        z: Math.sin(angle) * radius,
+        height: 13 + randomValue(i + 1000) * 19,
+        width: 7 + randomValue(i + 1100) * 8
+      };
+    });
+  }, []);
 
   return (
-    <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color="#c4a276" roughness={1} />
-    </mesh>
+    <>
+      {mountains.map((mountain, i) => (
+        <group
+          key={i}
+          position={[mountain.x, 0, mountain.z]}
+        >
+          <mesh
+            position={[0, mountain.height / 2 - 4, 0]}
+            castShadow
+          >
+            <coneGeometry
+              args={[
+                mountain.width,
+                mountain.height,
+                7
+              ]}
+            />
+            <meshStandardMaterial
+              color={i % 2 ? "#657b70" : "#718477"}
+              roughness={1}
+            />
+          </mesh>
+
+          <mesh
+            position={[
+              0,
+              mountain.height * 0.77 - 4,
+              0
+            ]}
+          >
+            <coneGeometry
+              args={[
+                mountain.width * 0.34,
+                mountain.height * 0.45,
+                7
+              ]}
+            />
+            <meshStandardMaterial
+              color="#dce9e6"
+              roughness={1}
+            />
+          </mesh>
+        </group>
+      ))}
+    </>
   );
 }
 
 // =====================================
-// ОЗЕРО
+// БОЛЬШОЕ ОЗЕРО
 // =====================================
 
 function Lake() {
@@ -400,16 +529,14 @@ function Lake() {
     if (!water.current) return;
 
     water.current.material.opacity =
-      0.72 + Math.sin(state.clock.elapsedTime * 1.5) * 0.04;
-
-    water.current.rotation.z =
-      Math.sin(state.clock.elapsedTime * 0.4) * 0.015;
+      0.75 +
+      Math.sin(state.clock.elapsedTime * 1.5) * 0.04;
   });
 
   return (
-    <group position={[10, 0.08, -9]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[1.5, 1, 1]}>
-        <circleGeometry args={[4.5, 64]} />
+    <group position={[24, 0.08, -22]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[10, 96]} />
         <meshStandardMaterial color="#375f39" />
       </mesh>
 
@@ -418,7 +545,7 @@ function Lake() {
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.06, 0]}
       >
-        <circleGeometry args={[3.9, 96]} />
+        <circleGeometry args={[8.8, 96]} />
         <meshPhysicalMaterial
           color="#38bce8"
           transparent
@@ -429,8 +556,8 @@ function Lake() {
       </mesh>
 
       <Sparkles
-        count={45}
-        scale={[7, 0.5, 7]}
+        count={90}
+        scale={[18, 0.5, 18]}
         size={2}
         speed={0.7}
         color="#c4f6ff"
@@ -445,8 +572,7 @@ function Lake() {
 
 function Waterfall() {
   const waterRef = useRef();
-  const streamRefs = useRef([]);
-  const mistRef = useRef();
+  const streams = useRef([]);
 
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -456,7 +582,12 @@ function Waterfall() {
 
     const ctx = canvas.getContext("2d");
 
-    const gradient = ctx.createLinearGradient(0, 0, 256, 0);
+    const gradient = ctx.createLinearGradient(
+      0,
+      0,
+      256,
+      0
+    );
 
     gradient.addColorStop(0, "#168fc0");
     gradient.addColorStop(0.3, "#8beeff");
@@ -470,7 +601,8 @@ function Waterfall() {
       const x = Math.random() * 256;
       const y = Math.random() * 512;
 
-      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`;
+      ctx.fillStyle =
+        `rgba(255,255,255,${Math.random() * 0.35})`;
 
       ctx.fillRect(
         x,
@@ -493,33 +625,28 @@ function Waterfall() {
       texture.offset.y -= delta * 0.8;
     }
 
-    streamRefs.current.forEach((stream, index) => {
+    streams.current.forEach((stream, index) => {
       if (!stream) return;
 
       stream.position.y =
         Math.sin(state.clock.elapsedTime * 3 + index) * 0.08;
     });
-
-    if (mistRef.current) {
-      mistRef.current.position.y =
-        Math.sin(state.clock.elapsedTime * 1.5) * 0.08;
-    }
   });
 
   return (
-    <group position={[20, -1.7, -9]}>
-      <mesh position={[-2.1, 0.2, 0]} rotation={[0, 0, 0.15]} castShadow>
-        <dodecahedronGeometry args={[1.8, 1]} />
-        <meshStandardMaterial color="#65796b" roughness={1} />
+    <group position={[34, 4, -22]}>
+      <mesh position={[-2.1, 0.2, 0]} castShadow>
+        <dodecahedronGeometry args={[3, 1]} />
+        <meshStandardMaterial color="#65796b" />
       </mesh>
 
-      <mesh position={[2.1, 0.2, 0]} rotation={[0.2, 0, -0.15]} castShadow>
-        <dodecahedronGeometry args={[1.8, 1]} />
-        <meshStandardMaterial color="#526b5e" roughness={1} />
+      <mesh position={[2.1, 0.2, 0]} castShadow>
+        <dodecahedronGeometry args={[3, 1]} />
+        <meshStandardMaterial color="#526b5e" />
       </mesh>
 
-      <mesh ref={waterRef} position={[0, 0, 0.5]}>
-        <planeGeometry args={[3.8, 5, 1, 20]} />
+      <mesh ref={waterRef} position={[0, -1, 0.5]}>
+        <planeGeometry args={[5.5, 8, 1, 20]} />
         <meshPhysicalMaterial
           map={texture}
           color="#a4efff"
@@ -531,15 +658,15 @@ function Waterfall() {
         />
       </mesh>
 
-      {Array.from({ length: 7 }).map((_, index) => (
+      {Array.from({ length: 9 }).map((_, index) => (
         <mesh
           key={index}
-          ref={(element) => {
-            streamRefs.current[index] = element;
+          ref={(el) => {
+            streams.current[index] = el;
           }}
-          position={[-1.5 + index * 0.5, 0, 0.65]}
+          position={[-2 + index * 0.5, -1, 0.65]}
         >
-          <boxGeometry args={[0.035, 4.8, 0.025]} />
+          <boxGeometry args={[0.035, 7.8, 0.025]} />
           <meshBasicMaterial
             color="#d2faff"
             transparent
@@ -548,45 +675,31 @@ function Waterfall() {
         </mesh>
       ))}
 
-      <group ref={mistRef} position={[0, -2.2, 0.8]}>
-        <Sparkles
-          count={100}
-          scale={[5, 1.5, 2]}
-          size={3}
-          speed={1.5}
-          color="#c4f6ff"
-        />
+      <Sparkles
+        count={150}
+        position={[0, -4, 0.8]}
+        scale={[7, 2, 3]}
+        size={3}
+        speed={1.5}
+        color="#c4f6ff"
+      />
 
-        <mesh position={[0, -0.2, 0]}>
-          <circleGeometry args={[2.8, 64]} />
-          <meshBasicMaterial
-            color="#80eaff"
-            transparent
-            opacity={0.25}
-          />
-        </mesh>
-      </group>
-
-      {Array.from({ length: 9 }).map((_, index) => {
-        const angle = (index / 9) * Math.PI * 2;
+      {Array.from({ length: 12 }).map((_, index) => {
+        const angle = (index / 12) * Math.PI * 2;
 
         return (
           <mesh
             key={index}
             position={[
-              Math.cos(angle) * 2.5,
-              -2.6,
-              Math.sin(angle) * 1.2
+              Math.cos(angle) * 3,
+              -4.2,
+              Math.sin(angle) * 1.5
             ]}
-            scale={[
-              0.5 + (index % 3) * 0.2,
-              0.45,
-              0.55
-            ]}
+            scale={[0.6, 0.5, 0.7]}
             castShadow
           >
             <dodecahedronGeometry args={[0.7, 1]} />
-            <meshStandardMaterial color="#687d70" roughness={0.95} />
+            <meshStandardMaterial color="#687d70" />
           </mesh>
         );
       })}
@@ -598,16 +711,16 @@ function Waterfall() {
 // МОСТ
 // =====================================
 
-function Bridge() {
+function Bridge({ position = [-15, 0.1, 8] }) {
   return (
-    <group position={[-9, 0.1, 3]} rotation={[0, 0.2, 0]}>
-      {Array.from({ length: 9 }).map((_, i) => (
+    <group position={position} rotation={[0, 0.2, 0]}>
+      {Array.from({ length: 13 }).map((_, i) => (
         <mesh
           key={i}
-          position={[0, 0, i * 0.65]}
+          position={[0, 0, i * 0.7]}
           castShadow
         >
-          <boxGeometry args={[2.2, 0.18, 0.62]} />
+          <boxGeometry args={[2.5, 0.2, 0.68]} />
           <meshStandardMaterial color="#93613b" />
         </mesh>
       ))}
@@ -615,9 +728,9 @@ function Bridge() {
       {[-1, 1].map((side) => (
         <mesh
           key={side}
-          position={[side * 1.05, 0.55, 2.6]}
+          position={[side * 1.2, 0.55, 4.2]}
         >
-          <boxGeometry args={[0.16, 1, 6]} />
+          <boxGeometry args={[0.16, 1, 9]} />
           <meshStandardMaterial color="#67452d" />
         </mesh>
       ))}
@@ -629,7 +742,7 @@ function Bridge() {
 // ОЛЕНЬ
 // =====================================
 
-function Deer({ position = [-10, 0, -2] }) {
+function Deer({ position = [-20, 0, -12] }) {
   const deer = useRef();
   const legs = useRef([]);
   const head = useRef();
@@ -666,10 +779,9 @@ function Deer({ position = [-10, 0, -2] }) {
 
   return (
     <group ref={deer} position={position}>
-
       <mesh position={[0, 1.25, 0]} castShadow>
         <sphereGeometry args={[0.85, 24, 24]} />
-        <meshStandardMaterial color="#9a6035" roughness={0.9} />
+        <meshStandardMaterial color="#9a6035" />
       </mesh>
 
       <mesh position={[0, 1.35, 0.48]} castShadow>
@@ -678,7 +790,6 @@ function Deer({ position = [-10, 0, -2] }) {
       </mesh>
 
       <group ref={head} position={[0, 1.65, 0.55]}>
-
         <mesh
           position={[0, 0.38, 0.12]}
           rotation={[-0.35, 0, 0]}
@@ -714,18 +825,6 @@ function Deer({ position = [-10, 0, -2] }) {
         ))}
 
         {[-1, 1].map((side) => (
-          <mesh
-            key={side}
-            position={[side * 0.36, 1.12, 0.15]}
-            rotation={[0, 0, side * 0.35]}
-            scale={[0.13, 0.38, 0.1]}
-          >
-            <sphereGeometry args={[1, 16, 16]} />
-            <meshStandardMaterial color="#a66a3c" />
-          </mesh>
-        ))}
-
-        {[-1, 1].map((side) => (
           <group
             key={side}
             position={[side * 0.22, 1.2, 0.12]}
@@ -745,17 +844,8 @@ function Deer({ position = [-10, 0, -2] }) {
               <cylinderGeometry args={[0.015, 0.04, 0.4, 8]} />
               <meshStandardMaterial color="#ead7ae" />
             </mesh>
-
-            <mesh
-              position={[side * 0.02, 0.65, 0]}
-              rotation={[0, 0, side * 0.3]}
-            >
-              <cylinderGeometry args={[0.015, 0.035, 0.35, 8]} />
-              <meshStandardMaterial color="#ead7ae" />
-            </mesh>
           </group>
         ))}
-
       </group>
 
       {[
@@ -775,19 +865,8 @@ function Deer({ position = [-10, 0, -2] }) {
             <cylinderGeometry args={[0.09, 0.065, 0.85, 10]} />
             <meshStandardMaterial color="#75452d" />
           </mesh>
-
-          <mesh position={[0, -0.84, 0.04]}>
-            <boxGeometry args={[0.19, 0.13, 0.25]} />
-            <meshStandardMaterial color="#30251f" />
-          </mesh>
         </group>
       ))}
-
-      <mesh position={[0, 1.35, -0.82]}>
-        <sphereGeometry args={[0.2, 12, 12]} />
-        <meshStandardMaterial color="#f0e4ca" />
-      </mesh>
-
     </group>
   );
 }
@@ -806,7 +885,8 @@ function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
     const t = state.clock.elapsedTime * 1.4 + phase;
     const hop = Math.abs(Math.sin(t * 2.2));
 
-    rabbit.current.position.y = position[1] + hop * 0.65;
+    rabbit.current.position.y =
+      position[1] + hop * 0.65;
 
     rabbit.current.position.x =
       position[0] + Math.sin(t * 0.45) * 1.5;
@@ -817,8 +897,6 @@ function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
     rabbit.current.rotation.y =
       Math.sin(t * 0.45) * 0.7;
 
-    rabbit.current.rotation.x = hop * 0.12;
-
     ears.current.forEach((ear, i) => {
       if (!ear) return;
 
@@ -828,7 +906,6 @@ function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
 
   return (
     <group ref={rabbit} position={position}>
-
       <mesh position={[0, 0.45, 0]} castShadow>
         <sphereGeometry args={[0.42, 20, 20]} />
         <meshStandardMaterial color={color} />
@@ -849,7 +926,6 @@ function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
         >
           <mesh
             position={[0, 0.3, 0]}
-            rotation={[0, 0, side * 0.12]}
             scale={[0.12, 0.42, 0.09]}
           >
             <sphereGeometry args={[1, 16, 16]} />
@@ -881,28 +957,16 @@ function Rabbit({ position, phase = 0, color = "#d5c1a7" }) {
         <meshStandardMaterial color="#ef8caa" />
       </mesh>
 
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[side * 0.25, 0.18, 0.3]}
-          scale={[0.18, 0.12, 0.23]}
-        >
-          <sphereGeometry args={[1, 12, 12]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-      ))}
-
       <mesh position={[0, 0.48, -0.4]}>
         <sphereGeometry args={[0.17, 12, 12]} />
         <meshStandardMaterial color="#fff2df" />
       </mesh>
-
     </group>
   );
 }
 
 // =====================================
-// СЛИЗЕНЬ-ПРОТИВНИК
+// СЛИЗЕНЬ
 // =====================================
 
 function Slime({ position, phase = 0 }) {
@@ -914,15 +978,12 @@ function Slime({ position, phase = 0 }) {
 
     const t = state.clock.elapsedTime * 0.9 + phase;
 
-    const x = Math.sin(t) * 2.4;
-    const z = Math.cos(t * 0.7) * 1.5;
-
     const jump = Math.abs(Math.sin(t * 3));
 
     slime.current.position.set(
-      position[0] + x,
+      position[0] + Math.sin(t) * 2.4,
       0.35 + jump * 0.35,
-      position[2] + z
+      position[2] + Math.cos(t * 0.7) * 1.5
     );
 
     slime.current.rotation.y = Math.sin(t) * 0.8;
@@ -940,7 +1001,6 @@ function Slime({ position, phase = 0 }) {
 
   return (
     <group ref={slime} position={position}>
-
       <mesh position={[0, 0.45, 0]} castShadow>
         <sphereGeometry args={[0.62, 32, 24]} />
         <meshPhysicalMaterial
@@ -948,14 +1008,12 @@ function Slime({ position, phase = 0 }) {
           roughness={0.2}
           metalness={0.05}
           clearcoat={1}
-          clearcoatRoughness={0.1}
           emissive="#087a32"
           emissiveIntensity={0.18}
         />
       </mesh>
 
       <group ref={eyes} position={[0, 0.55, 0.51]}>
-
         {[-1, 1].map((side) => (
           <group key={side} position={[side * 0.2, 0.08, 0]}>
             <mesh>
@@ -967,40 +1025,15 @@ function Slime({ position, phase = 0 }) {
               <sphereGeometry args={[0.075, 12, 12]} />
               <meshStandardMaterial color="#14251a" />
             </mesh>
-
-            <mesh position={[0.025, 0.035, 0.16]}>
-              <sphereGeometry args={[0.025, 8, 8]} />
-              <meshBasicMaterial color="#ffffff" />
-            </mesh>
           </group>
         ))}
-
       </group>
-
-      <mesh position={[0, 0.3, 0.58]}>
-        <boxGeometry args={[0.18, 0.035, 0.035]} />
-        <meshBasicMaterial color="#174a2a" />
-      </mesh>
-
-      <mesh
-        position={[-0.35, 0.72, 0.35]}
-        rotation={[0, 0, 0.5]}
-        scale={[0.12, 0.3, 0.04]}
-      >
-        <sphereGeometry args={[1, 12, 12]} />
-        <meshBasicMaterial
-          color="#d5ffdf"
-          transparent
-          opacity={0.65}
-        />
-      </mesh>
-
     </group>
   );
 }
 
 // =====================================
-// ЭФФЕКТ СБОРА МОНЕТЫ
+// ВСПЫШКА ПРИ СБОРЕ МОНЕТЫ
 // =====================================
 
 function CoinBurst({ position }) {
@@ -1013,6 +1046,7 @@ function CoinBurst({ position }) {
     if (!group.current) return;
 
     elapsed.current += delta;
+
     const time = elapsed.current;
 
     particles.current.forEach((particle, index) => {
@@ -1028,6 +1062,7 @@ function CoinBurst({ position }) {
       );
 
       const scale = Math.max(0, 0.16 * (1 - time * 2));
+
       particle.scale.setScalar(scale);
 
       const material = materials.current[index];
@@ -1047,14 +1082,15 @@ function CoinBurst({ position }) {
       {Array.from({ length: 8 }).map((_, index) => (
         <mesh
           key={index}
-          ref={(element) => {
-            particles.current[index] = element;
+          ref={(el) => {
+            particles.current[index] = el;
           }}
         >
           <sphereGeometry args={[1, 8, 8]} />
+
           <meshBasicMaterial
-            ref={(element) => {
-              materials.current[index] = element;
+            ref={(el) => {
+              materials.current[index] = el;
             }}
             color="#ffd447"
             transparent
@@ -1074,6 +1110,7 @@ function Coin({ position, index, onCollect }) {
   const ref = useRef();
   const collected = useRef(false);
   const burstPosition = useRef(new THREE.Vector3());
+
   const [showBurst, setShowBurst] = useState(false);
 
   const { scene } = useThree();
@@ -1081,13 +1118,15 @@ function Coin({ position, index, onCollect }) {
   useFrame((state) => {
     if (!ref.current || collected.current) return;
 
-    ref.current.rotation.y = state.clock.elapsedTime * 2.5;
+    ref.current.rotation.y =
+      state.clock.elapsedTime * 2.5;
 
     ref.current.position.y =
       position[1] +
       Math.sin(state.clock.elapsedTime * 2 + index) * 0.2;
 
-    const container = scene.getObjectByName("adventure-player");
+    const container =
+      scene.getObjectByName("adventure-player");
 
     if (!container || !container.children.length) return;
 
@@ -1103,11 +1142,13 @@ function Coin({ position, index, onCollect }) {
 
     if (playerPosition.distanceTo(coinPosition) < 1.35) {
       collected.current = true;
+
       burstPosition.current.copy(coinPosition);
 
       ref.current.visible = false;
 
       setShowBurst(true);
+
       onCollect?.();
     }
   });
@@ -1118,6 +1159,7 @@ function Coin({ position, index, onCollect }) {
         <Float speed={2} floatIntensity={0.2}>
           <mesh ref={ref} position={position} castShadow>
             <cylinderGeometry args={[0.3, 0.3, 0.1, 32]} />
+
             <meshStandardMaterial
               color="#ffd447"
               metalness={0.85}
@@ -1146,7 +1188,8 @@ function Crystal({ position }) {
   useFrame((state) => {
     if (!ref.current) return;
 
-    ref.current.rotation.y = state.clock.elapsedTime * 0.8;
+    ref.current.rotation.y =
+      state.clock.elapsedTime * 0.8;
 
     ref.current.position.y =
       position[1] +
@@ -1157,6 +1200,7 @@ function Crystal({ position }) {
     <Float speed={1.5} floatIntensity={0.2}>
       <mesh ref={ref} position={position} castShadow>
         <octahedronGeometry args={[0.55, 0]} />
+
         <meshPhysicalMaterial
           color="#65eaff"
           metalness={0.3}
@@ -1183,7 +1227,8 @@ function FollowCamera() {
   const playerPosition = useRef(new THREE.Vector3());
 
   useFrame((state, delta) => {
-    const container = scene.getObjectByName("adventure-player");
+    const container =
+      scene.getObjectByName("adventure-player");
 
     if (!container || !container.children.length) return;
 
@@ -1192,16 +1237,26 @@ function FollowCamera() {
     player.getWorldPosition(playerPosition.current);
 
     const p = playerPosition.current;
+
     const dt = Math.min(delta, 0.05);
 
-    target.current.set(p.x + 9, p.y + 7, p.z + 11);
+    target.current.set(
+      p.x + 11,
+      p.y + 9,
+      p.z + 13
+    );
 
     camera.position.lerp(
       target.current,
-      1 - Math.exp(-4 * dt)
+      1 - Math.exp(-3.5 * dt)
     );
 
-    look.current.set(p.x, p.y + 1.2, p.z);
+    look.current.set(
+      p.x,
+      p.y + 1.2,
+      p.z
+    );
+
     camera.lookAt(look.current);
   });
 
@@ -1213,27 +1268,6 @@ function FollowCamera() {
 // =====================================
 
 function World({ move, onCoinCollect }) {
-  const trees = [
-    [-5, 0, -3],
-    [-7, 0, -7],
-    [-11, 0, -5],
-    [-14, 0, -9],
-    [-17, 0, -4],
-    [7, 0, -3],
-    [13, 0, -4],
-    [16, 0, -8],
-    [18, 0, -2],
-    [7, 0, 7],
-    [12, 0, 12],
-    [-5, 0, 12],
-    [-11, 0, 10],
-    [-16, 0, 7],
-    [0, 0, -16],
-    [5, 0, -17],
-    [-6, 0, -18],
-    [14, 0, 5]
-  ];
-
   const coinPositions = [
     [-2, 2, 1],
     [0, 2.5, 0],
@@ -1246,7 +1280,20 @@ function World({ move, onCoinCollect }) {
     [10, 2, 6],
     [-9, 2, 7],
     [12, 2, -10],
-    [-13, 2, -12]
+    [-13, 2, -12],
+
+    [22, 2, -5],
+    [30, 2, -16],
+    [35, 2, -27],
+    [18, 2, -32],
+    [-24, 2, -20],
+    [-32, 2, -28],
+    [-38, 2, -8],
+    [-42, 2, 20],
+    [-30, 2, 38],
+    [5, 2, 42],
+    [25, 2, 36],
+    [42, 2, 15]
   ];
 
   return (
@@ -1267,28 +1314,36 @@ function World({ move, onCoinCollect }) {
       />
 
       <directionalLight
-        position={[10, 18, 8]}
-        intensity={2.3}
+        position={[20, 35, 15]}
+        intensity={2.4}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={0.5}
-        shadow-camera-far={70}
-        shadow-camera-left={-30}
-        shadow-camera-right={30}
-        shadow-camera-top={30}
-        shadow-camera-bottom={-30}
+        shadow-camera-far={180}
+        shadow-camera-left={-85}
+        shadow-camera-right={85}
+        shadow-camera-top={85}
+        shadow-camera-bottom={-85}
       />
 
-      {/* ОСТРОВ */}
+      {/* БОЛЬШАЯ ТЕРРИТОРИЯ */}
 
       <IslandBase />
       <Terrain />
       <GrassField />
-      <Path />
+      <Forest />
+      <Mountains />
+
+      {/* ВОДА */}
+
       <Lake />
       <Waterfall />
-      <Bridge />
+
+      {/* МОСТЫ */}
+
+      <Bridge position={[-15, 0.1, 8]} />
+      <Bridge position={[5, 0.1, 35]} />
 
       {/* ПЕРСОНАЖ */}
 
@@ -1299,23 +1354,14 @@ function World({ move, onCoinCollect }) {
         />
       </group>
 
-      {/* ЛЕС */}
-
-      {trees.map((position, index) => (
-        <Tree
-          key={index}
-          position={position}
-          seed={index + 10}
-          scale={0.85 + (index % 3) * 0.18}
-        />
-      ))}
-
       {/* ХОЛМЫ */}
 
-      <Hill position={[-13, 0, -14]} scale={1.5} />
-      <Hill position={[14, 0, 13]} scale={1.2} />
-      <Hill position={[17, 0, -13]} scale={1.3} />
-      <Hill position={[-16, 0, 12]} scale={1.1} />
+      <Hill position={[-32, 0, -28]} scale={2.5} />
+      <Hill position={[35, 0, 30]} scale={2.2} />
+      <Hill position={[42, 0, -35]} scale={2.4} />
+      <Hill position={[-42, 0, 35]} scale={2.1} />
+      <Hill position={[5, 0, 48]} scale={1.8} />
+      <Hill position={[-10, 0, -45]} scale={2} />
 
       {/* КАМНИ */}
 
@@ -1325,9 +1371,15 @@ function World({ move, onCoinCollect }) {
       <Rock position={[12, 0.4, -2]} />
       <Rock position={[2, 0.4, -12]} scale={1.4} />
 
+      <Rock position={[28, 0.4, 12]} scale={2} />
+      <Rock position={[-30, 0.4, 15]} scale={2.2} />
+      <Rock position={[40, 0.4, -5]} scale={1.8} />
+      <Rock position={[-40, 0.4, -20]} scale={2} />
+
       {/* ЖИВОТНЫЕ */}
 
-      <Deer position={[-10, 0, -2]} />
+      <Deer position={[-20, 0, -12]} />
+      <Deer position={[28, 0, 15]} />
 
       <Rabbit
         position={[-4, 0, 6]}
@@ -1347,11 +1399,19 @@ function World({ move, onCoinCollect }) {
         color="#b98c65"
       />
 
+      <Rabbit
+        position={[28, 0, -8]}
+        phase={3}
+        color="#d5c1a7"
+      />
+
       {/* ПРОТИВНИКИ */}
 
       <Slime position={[5, 0, -6]} phase={0} />
       <Slime position={[-6, 0, -10]} phase={2} />
       <Slime position={[13, 0, 5]} phase={4} />
+      <Slime position={[32, 0, 10]} phase={5} />
+      <Slime position={[-35, 0, 22]} phase={3} />
 
       {/* ЦВЕТЫ */}
 
@@ -1362,6 +1422,11 @@ function World({ move, onCoinCollect }) {
       <Flower position={[-8, 0, 5]} color="#ff8bb8" />
       <Flower position={[9, 0, 2]} color="#ffffff" />
       <Flower position={[3, 0, -10]} color="#ffdc67" />
+
+      <Flower position={[25, 0, 8]} color="#ffdc67" />
+      <Flower position={[28, 0, 12]} color="#ff8bb8" />
+      <Flower position={[-25, 0, 25]} color="#ffffff" />
+      <Flower position={[35, 0, 30]} color="#ffdc67" />
 
       {/* МОНЕТЫ */}
 
@@ -1379,12 +1444,15 @@ function World({ move, onCoinCollect }) {
       <Crystal position={[5, 1.5, -9]} />
       <Crystal position={[-8, 1.5, -12]} />
       <Crystal position={[13, 1.5, 8]} />
+      <Crystal position={[30, 1.5, -28]} />
+      <Crystal position={[-35, 1.5, 25]} />
+      <Crystal position={[42, 1.5, 18]} />
 
       {/* МАГИЧЕСКИЕ ЧАСТИЦЫ */}
 
       <Sparkles
-        count={140}
-        scale={[45, 10, 45]}
+        count={220}
+        scale={[130, 14, 130]}
         size={2}
         speed={0.35}
         color="#fff2b5"
@@ -1395,9 +1463,9 @@ function World({ move, onCoinCollect }) {
       <ContactShadows
         position={[0, 0.15, 0]}
         opacity={0.4}
-        scale={45}
+        scale={100}
         blur={2.5}
-        far={12}
+        far={18}
       />
 
       <FollowCamera />
@@ -1420,8 +1488,10 @@ export default function GameScene({
       shadows
       dpr={[1, 1.5]}
       camera={{
-        position: [9, 7, 11],
-        fov: 45
+        position: [11, 9, 13],
+        fov: 48,
+        near: 0.1,
+        far: 300
       }}
       gl={{
         antialias: true,
@@ -1434,4 +1504,4 @@ export default function GameScene({
       />
     </Canvas>
   );
-          }
+}
